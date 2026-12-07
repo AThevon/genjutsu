@@ -200,6 +200,7 @@
       h('div', { class: 'brand' }, h('div', { class: 'pegs', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
         h('span', { class: 'kai', 'aria-hidden': 'true' }, '幻'), h('b', null, 'genjutsu'), h('span', null, 'room')),
       els.where, h('div', { class: 'spacer' }), els.presence,
+      els.detailBtn = h('button', { class: 'pill', 'aria-pressed': String(R.detail), title: lang === 'fr' ? 'Courbes, timeline et valeurs (d)' : 'Curves, timeline and values (d)', onclick: () => toggleDetail() }, lang === 'fr' ? 'Détails techniques' : 'Technical details'),
       h('button', { class: 'iconbtn', title: t('theme'), 'aria-label': t('theme'), onclick: toggleTheme }, '◐'),
       h('button', { class: 'iconbtn', title: t('help'), 'aria-label': t('help'), onclick: showHelp }, '?'))
     root.append(h('div', { class: 'shell' }, top, h('div', { class: 'body' }, els.cutsList, els.main), els.bar))
@@ -253,6 +254,10 @@
     noting(false)
     if (!s) { els.main.append(h('div', { class: 'sheet' }, h('p', { class: 'muted' }, t('nothing')))); R.instance = null; return }
     if (s.lang && WORDS[s.lang]) lang = s.lang
+    if (els.detailBtn) {
+      els.detailBtn.textContent = lang === 'fr' ? 'Détails techniques' : 'Technical details'
+      els.detailBtn.title = lang === 'fr' ? 'Courbes, timeline et valeurs (d)' : 'Curves, timeline and values (d)'
+    }
     const idx = R.sheets.indexOf(s) + 1
     const st = statusOf(s.id)
     const kind = R.kinds[s.kind]
@@ -500,6 +505,7 @@
       ['n', lang === 'fr' ? 'crayon bleu : épingler une note' : 'blue pencil: pin a note'],
       ['Ctrl / ⌘ + Enter', lang === 'fr' ? 'sceller' : 'seal'],
       ['j  k', lang === 'fr' ? 'feuille suivante, précédente' : 'next, previous sheet'],
+      ['d', lang === 'fr' ? 'détails techniques : courbes, timeline, valeurs' : 'technical details: curves, timeline, values'],
       ['t', lang === 'fr' ? 'thème clair ou sombre' : 'light or dark'],
       ['?', lang === 'fr' ? 'cette aide' : 'this help'],
       ['Esc', lang === 'fr' ? 'fermer, arrêter le crayon' : 'close, put the pencil down'],
@@ -516,7 +522,21 @@
     html.setAttribute('data-theme', next)
     try { localStorage.setItem('genjutsu-room-theme', next) } catch {}
   }
+  // Simple by default: the specimen, replay, slow motion, the choice. The curves, the timeline
+  // and the values are one switch away, for whoever wants to tune by the number.
+  function toggleDetail(force) {
+    R.detail = force === undefined ? !R.detail : !!force
+    document.documentElement.classList.toggle('simple', !R.detail)
+    if (els.detailBtn) els.detailBtn.setAttribute('aria-pressed', String(R.detail))
+    try { localStorage.setItem('genjutsu-room-detail', R.detail ? '1' : '0') } catch {}
+    if (R.instance && R.instance.onDetail) R.instance.onDetail(R.detail)
+  }
+  R.toggleDetail = toggleDetail
   function initTheme() {
+    let d = null
+    try { d = localStorage.getItem('genjutsu-room-detail') } catch {}
+    R.detail = d === '1'
+    document.documentElement.classList.toggle('simple', !R.detail)
     let th = null
     try { th = localStorage.getItem('genjutsu-room-theme') } catch {}
     if (!th) th = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -614,6 +634,7 @@
     switch (e.key) {
       case '?': e.preventDefault(); return els.overlay ? closeOverlay() : showHelp()
       case 't': return toggleTheme()
+      case 'd': return toggleDetail()
       case 'n': return noting(!R.noting)
       case 'j': if (R.sheets[i + 1]) go(R.sheets[i + 1].id); return
       case 'k': if (R.sheets[i - 1]) go(R.sheets[i - 1].id); return

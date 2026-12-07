@@ -7,22 +7,25 @@ All notable changes to this plugin are documented here. Format inspired by [Keep
 genjutsu gets a room of its own. Until now a thesis was shown on a page written for the occasion,
 or in a sentence, and the answer came back as a message. The room is one page per project, open
 in your browser for the whole run, where every proposal lands as a sheet and is answered on the
-sheet: the motion performed on one clock, slowed to a tenth or stepped frame by frame, the curve
-you can bend, the values you can drag, notes pinned where they apply, and a seal. What you tuned
-comes back to the agent as numbers, with the value they replaced.
+sheet: the motion performed on one clock, the takes side by side, notes pinned where they apply,
+and a seal. It reads without knowing a single easing: replay, slow motion, pick. The curves, the
+timeline and the values sit behind one switch, "Technical details", for whoever wants to tune by
+the number; what you tuned comes back to the agent as numbers, with the value they replaced.
 
 ### Added
 
 - **The room** (`skills/_jutsu/room`): a module, a server with no dependency (`room.mjs`, Node 18
-  or later) and the page it serves, drawn as an animator's production sheet. Eight kinds of sheet:
+  or later) and the page it serves: rounded cards on a soft ground, simple by default, a day and a
+night theme. Eight kinds of sheet:
   - `motion`: the interaction thesis performed on a stage (nine presets, or the project's own
     markup cut down to what moves), each track's curve plotted from the easing the build will use
-    (a GSAP ease or a spring is sampled into CSS `linear()`, never approximated), a dope sheet with
-    a millisecond ruler, the bare numbers, reduced motion, onion skin, speeds down to a tenth,
-    frame stepping. Easings are written in the build's own spelling: CSS, GSAP, Motion, Material
+    (a GSAP ease or a spring is sampled into CSS `linear()`, never approximated), replay and slow
+    motion; with Technical details on, the curve you can bend, a timeline with a millisecond
+    ruler, the bare numbers, reduced motion, onion skin, speeds down to a tenth, frame stepping. Easings are written in the build's own spelling: CSS, GSAP, Motion, Material
     3, Compose and SwiftUI names, and springs in Motion, SwiftUI and Compose units.
   - `variants`: the takes side by side on one clock, or flipped in place on the same instant.
-  - `identity`: swatches you can retouch, contrast ratios measured in the page, the faces loaded
+  - `identity`: swatches you can retouch, contrast measured in the page and said in words (easy to
+    read, large text only, too faint for text), the faces loaded
     for real (or labelled `not rendered in this session`), the scale, a first screen at desktop
     and mobile width.
   - `system`: every token category, each component in every state, light and dark side by side.

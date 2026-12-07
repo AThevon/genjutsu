@@ -32,6 +32,13 @@
     if (r >= 3) return large ? 'AA large' : 'fails body'
     return 'fails'
   }
+  // the same grade, in words a non-developer reads at a glance
+  function plain(r, fr) {
+    if (r >= 7) return fr ? 'très lisible' : 'very easy to read'
+    if (r >= 4.5) return fr ? 'lisible' : 'easy to read'
+    if (r >= 3) return fr ? 'gros texte seulement' : 'large text only'
+    return fr ? 'trop pâle pour du texte' : 'too faint for text'
+  }
   function hex(c) { const [r, g, b] = rgb(c); return `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}` }
   const TEXTISH = /text|ink|fg|foreground|body|heading|muted|label|on-|accent|link|primary/i
   const GROUNDISH = /bg|background|surface|paper|ground|base|canvas|page|card/i
@@ -138,15 +145,15 @@
         for (const [f, g] of list2.slice(0, 12)) {
           const r = ratio(f.value, g.value)
           pairs.append(h('div', { class: 'pair', style: { background: g.value, color: f.value }, 'data-note': `${f.name} on ${g.name}` },
-            h('span', null, `${f.name} on ${g.name}`), h('span', { class: `aa${r < 4.5 ? ' low' : ''}`, style: { color: f.value } }, `${round(r, 2)}:1 · ${grade(r)}`)))
+            h('span', null, `${f.name} ${fr ? 'sur' : 'on'} ${g.name}`), h('span', { class: `aa${r < 4.5 ? ' low' : ''}`, style: { color: f.value } }, h('span', { class: 'word' }, plain(r, fr)), h('span', { class: 'tech' }, ` · ${round(r, 2)}:1 · ${grade(r)}`))))
         }
       }
       pal.forEach(c => {
         const r = ratio(c.value, ground.value)
         const input = !ctx.locked() && h('input', { type: 'color', value: hex(c.value), 'aria-label': `tune ${c.name}` })
         const chip = h('div', { class: 'chip-c', style: { background: c.value } }, input)
-        const meta = h('div', { class: 'meta' }, h('b', null, c.name), h('span', null, c.value), c.role && h('span', null, c.role),
-          c !== ground && TEXTISH.test(`${c.role || ''} ${c.name}`) && !GROUNDISH.test(c.role || '') && h('span', { class: `ratio${r < 4.5 ? ' low' : ''}` }, `${round(r, 2)}:1 ${fr ? 'sur' : 'on'} ${ground.name}`))
+        const meta = h('div', { class: 'meta' }, h('b', null, c.name), c.role && h('span', { class: 'role' }, c.role), h('span', { class: 'tech' }, c.value),
+          c !== ground && TEXTISH.test(`${c.role || ''} ${c.name}`) && !GROUNDISH.test(c.role || '') && h('span', { class: `ratio tech${r < 4.5 ? ' low' : ''}` }, `${round(r, 2)}:1 ${fr ? 'sur' : 'on'} ${ground.name}`))
         const sw = h('div', { class: `swatch${ctx.tunedValue(`${pre}palette[${c.k}].value`) ? ' tuned' : ''}`, 'data-note': `${multi ? `${o.name} · ` : ''}colour ${c.name}` }, chip, meta)
         if (input) input.addEventListener('input', () => {
           c.value = input.value
@@ -171,7 +178,7 @@
       const sample = ty.sample || o.name || 'The quick brown fox'
       scale.forEach(st => {
         const f = st.role === 'body' || st.size < 20 ? ty.body || ty.display : ty.display || ty.body
-        spec.append(h('div', { class: 'step' }, h('span', { class: 'px' }, `${st.name || ''} ${st.size}px`),
+        spec.append(h('div', { class: 'step' }, h('span', { class: 'px' }, `${st.name || ''}`, h('span', { class: 'tech' }, ` ${st.size}px`)),
           h('span', { class: 'tx', style: { fontFamily: faceStack(f), fontSize: `${st.size}px`, fontWeight: String(st.weight || (f && f.weight) || 400), lineHeight: String(st.line || 1.15), letterSpacing: st.tracking || '' } }, st.text || sample)))
       })
       if (ty.body) spec.append(h('p', { class: 'para', style: { fontFamily: faceStack(ty.body), fontSize: '16px', fontWeight: String(ty.body.weight || 400) } }, ty.paragraph || (fr ? "Un paragraphe de texte courant, pour juger de la couleur d'un bloc, de l'interlignage et de la façon dont le corps se tient à côté du titre." : 'A paragraph of running text, to judge the colour of a block, the leading, and how the body holds up next to the display face.')))
@@ -211,7 +218,10 @@
       tk.color.forEach(c => {
         const r = ground ? ratio(c.value, ground.value) : null
         sw.append(h('div', { class: 'swatch', 'data-note': `token ${c.name}` }, h('div', { class: 'chip-c', style: { background: c.value } }),
-          h('div', { class: 'meta' }, h('b', null, c.name), h('span', null, c.value), c.role && h('span', null, c.role), r && c !== ground && h('span', { class: `ratio${r < 3 ? ' low' : ''}` }, `${round(r, 2)}:1`))))
+          h('div', { class: 'meta' }, h('b', null, c.name), c.role && h('span', { class: 'role' }, c.role), h('span', { class: 'tech' }, c.value),
+            r && c !== ground && TEXTISH.test(`${c.role || ''} ${c.name}`) && !GROUNDISH.test(c.role || '') && [
+              h('span', { class: `ratio word${r < 4.5 ? ' low' : ''}` }, plain(r, fr)),
+              h('span', { class: `ratio tech${r < 4.5 ? ' low' : ''}` }, `${round(r, 2)}:1 ${fr ? 'sur' : 'on'} ${ground.name}`)])))
       })
       el.append(h('section', null, h('h2', { class: 'kicker', style: { marginBottom: '8px' } }, fr ? 'couleur' : 'colour'), sw))
     }

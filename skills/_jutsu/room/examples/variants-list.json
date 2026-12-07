@@ -6,13 +6,13 @@
   "title": "How the inbox rows arrive",
   "thesis": "New rows arrive in reading order, each one settling before the eye reaches the next, so a refresh reads as five messages, not one block.",
   "allowed": "a stagger of 30 to 60ms, a travel of 16px at most; no scale, no blur.",
-  "question": "Three takes of the same thesis. Play them together, flip between them, pick one.",
+  "question": "Three takes of the same thesis. Watch them together, slow them down if you like, pick the one that feels right.",
   "stage": { "preset": "list", "label": "the inbox, five rows", "height": 300 },
   "options": [
     {
       "id": "a",
       "name": "Brisk",
-      "summary": "Short and even: 220ms each, 30ms apart, GSAP power2.out.",
+      "summary": "Quick and even: the rows land fast, one right after the other.",
       "tracks": [
         {
           "name": "row in",
@@ -30,7 +30,7 @@
     {
       "id": "b",
       "name": "Settle",
-      "summary": "A SwiftUI spring, response 0.42 and damping fraction 0.82: a hint of overshoot, 45ms apart.",
+      "summary": "Each row settles with a hint of bounce, a beat after the one above.",
       "tracks": [
         {
           "name": "row in",
@@ -47,7 +47,7 @@
     {
       "id": "c",
       "name": "Unfold",
-      "summary": "Each row is revealed from its top edge, 360ms on expo.out, 60ms apart.",
+      "summary": "Each row unrolls from its top edge, slower and calmer, in reading order.",
       "tracks": [
         {
           "name": "row reveal",

@@ -125,13 +125,13 @@
           h('span', { class: 'letter' }, letter, svg('svg', { viewBox: '0 0 46 46', 'aria-hidden': 'true' }, svg('path', { d: 'M23 3c11 0 20 8 20 19 0 12-9 21-21 21C10 43 3 34 3 23 3 12 12 4 25 4' }))),
           h('span', { class: 'nm' }, o.name), h('span', { class: 'pk' }, ctx.lang === 'fr' ? 'choisie' : 'picked'),
           o.summary && h('span', { class: 'sum' }, o.summary))
-        const details = h('details', null, h('summary', { class: 'hintline', style: { cursor: 'pointer', padding: '2px 0' } }, ctx.lang === 'fr' ? 'les valeurs' : 'the numbers'), v.numbers)
+        const details = h('details', { class: 'tech' }, h('summary', { class: 'hintline', style: { cursor: 'pointer', padding: '2px 0' } }, ctx.lang === 'fr' ? 'les valeurs' : 'the numbers'), v.numbers)
         v.el = h('section', { class: 'option', 'data-option': o.id }, head, h('div', { class: 'option-body' }, stage, v.curve, v.dope, details))
       } else {
         v.el = h('section', { 'data-option': o.id },
           h('div', { class: 'mo-main' }, stage, v.curve),
-          h('div', { class: 'sec' }, h('h2', null, ctx.lang === 'fr' ? 'feuille de timing' : 'dope sheet', h('span', { class: 'aside muted' }, ctx.lang === 'fr' ? 'tire une barre rouge pour régler, clique pour te placer' : 'drag a red bar to tune it, click anywhere to scrub')), v.dope),
-          h('div', { class: 'sec' }, h('h2', null, ctx.lang === 'fr' ? 'les valeurs' : 'the numbers'), v.numbers))
+          h('div', { class: 'sec tech' }, h('h2', null, ctx.lang === 'fr' ? 'timeline' : 'timeline', h('span', { class: 'aside muted' }, ctx.lang === 'fr' ? 'tire une barre rouge pour régler, clique pour te placer' : 'drag a red bar to tune it, click anywhere to scrub')), v.dope),
+          h('div', { class: 'sec tech' }, h('h2', null, ctx.lang === 'fr' ? 'les valeurs' : 'the numbers'), v.numbers))
       }
       // pointer: a hover or press track answers the real pointer when the clock is still
       stage.addEventListener('pointerenter', () => { v.pointer = 'hover'; kick() })
@@ -551,14 +551,18 @@
       return b
     }
     const loopB = tog(fr ? 'Boucle' : 'Loop', 'l', () => S.loop, v => { S.loop = v; if (v && !S.playing) play() })
+    // the one speed control a first-time viewer needs: slow it down to see it
+    const slowB = tog(fr ? 'Ralenti' : 'Slow motion', 's', () => S.speed < 1, v => setSpeed(v ? 0.25 : 1))
+    slowB.classList.add('simple-only')
     const onionB = tog(fr ? "Pelure d'oignon" : 'Onion skin', 'o', () => S.onion, v => { S.onion = v; views.forEach(buildGhosts); apply() })
     const reducedB = tog(fr ? 'Mouvement réduit' : 'Reduced motion', 'm', () => S.reduced, v => { S.reduced = v; fullRebuild() })
     const speedSeg = h('div', { class: 'seg', role: 'group', 'aria-label': 'speed' }, h('span', { class: 'name' }, fr ? 'vitesse' : 'speed'),
       SPEEDS.map(sp => h('button', { 'aria-pressed': String(sp === S.speed), onclick: () => setSpeed(sp) }, sp === 1 ? '1×' : sp === 0.5 ? '½×' : sp === 0.25 ? '¼×' : '⅒×')))
-    function setSpeed(sp) { S.speed = sp; speedSeg.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(SPEEDS[i] === sp))) }
-    const flipB = multi && tog(fr ? 'Feuilleter' : 'Flip', 'f', () => S.flip, v => setFlip(v))
-    toolbar.append(...[playBtn, loopB, onionB, reducedB, speedSeg, flipB].filter(Boolean), h('span', { class: 'grow' }),
-      h('span', { class: 'hintline' }, fr ? '← → une image à la pause' : '← → one frame when paused'))
+    function setSpeed(sp) { S.speed = sp; speedSeg.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(SPEEDS[i] === sp))); slowB.setAttribute('aria-pressed', String(sp < 1)) }
+    onionB.classList.add('tech'); reducedB.classList.add('tech'); speedSeg.classList.add('tech')
+    const flipB = multi && tog(fr ? 'Alterner sur place' : 'Swap in place', 'f', () => S.flip, v => setFlip(v))
+    toolbar.append(...[playBtn, slowB, loopB, flipB, onionB, reducedB, speedSeg].filter(Boolean), h('span', { class: 'grow' }),
+      h('span', { class: 'hintline tech' }, fr ? '← → une image à la pause' : '← → one frame when paused'))
 
     const flipBar = h('div', { class: 'flipbar', style: { display: 'none' } })
     function setFlip(on) {
@@ -597,6 +601,7 @@
     function onKey(e) {
       if (e.key === ' ') { toggle(); return true }
       if (e.key === 'l') { loopB.click(); return true }
+      if (e.key === 's') { slowB.click(); return true }
       if (e.key === 'o') { onionB.click(); return true }
       if (e.key === 'm') { reducedB.click(); return true }
       if (e.key === '[' || e.key === ']') { const i = SPEEDS.indexOf(S.speed); setSpeed(SPEEDS[clamp(i + (e.key === '[' ? 1 : -1), 0, SPEEDS.length - 1)]); return true }
@@ -609,7 +614,7 @@
 
     return {
       el, onKey, onPick,
-      keys: [['space', fr ? 'jouer, pause' : 'play, pause'], ['← →', fr ? 'une image (à la pause)' : 'one frame (paused)'], ['[  ]', fr ? 'ralentir, accélérer' : 'slower, faster'], ['l', fr ? 'boucle' : 'loop'], ['o', fr ? "pelure d'oignon" : 'onion skin'], ['m', fr ? 'mouvement réduit' : 'reduced motion']].concat(multi ? [['f', fr ? 'feuilleter les prises' : 'flip between takes']] : []),
+      keys: [['space', fr ? 'jouer, pause' : 'play, pause'], ['s', fr ? 'ralenti' : 'slow motion'], ['← →', fr ? 'une image (à la pause)' : 'one frame (paused)'], ['[  ]', fr ? 'ralentir, accélérer' : 'slower, faster'], ['l', fr ? 'boucle' : 'loop'], ['o', fr ? "pelure d'oignon" : 'onion skin'], ['m', fr ? 'mouvement réduit' : 'reduced motion']].concat(multi ? [['f', fr ? 'feuilleter les prises' : 'flip between takes']] : []),
       destroy() { if (S.raf) cancelAnimationFrame(S.raf); S.playing = false },
     }
   }

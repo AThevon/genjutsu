@@ -81,12 +81,13 @@ a Motion name (`easeOut`, `anticipate`, `backOut`); a Material 3 or Compose name
 | Compose | `{"spring": {"dampingRatio": 0.8, "stiffness": 380}}` (`Spring.StiffnessMediumLow` is 400) |
 | Motion or SwiftUI, by time | `{"spring": {"duration": 0.5, "bounce": 0.2}}` (seconds) |
 
-The page draws a bezier as a curve the user can bend, a spring as sliders in its own units, and
-plays named eases from their definitions. `check` refuses a name the room does not know: write the curve instead.
+The page plays named eases from their definitions. With Technical details on, it draws a bezier
+as a curve the user can bend and a spring as sliders in its own units. `check` refuses a name the room does not know: write the curve instead.
 
 **One sheet, one thesis.** A `motion` sheet has `stage` and `tracks`. A `variants` sheet has a
 shared `stage` (or one per option) and `options`, two to eight, each `{"id", "name", "summary",
-"tracks"}`, `summary` being one sentence that says what differs. Variants differ on purpose: on
+"tracks"}`, `summary` being one sentence that says what differs, in words a non-developer reads ("a hint of
+bounce, a beat slower"); the values are on the card behind Technical details. Variants differ on purpose: on
 one axis the thesis left open (the easing, the order, the distance), never on everything at once.
 The page plays them on one clock.
 

@@ -1,6 +1,6 @@
 ---
 name: room
-description: "Internal genjutsu module - the room, genjutsu's own page for its proposals: a thesis performed with its curve and its dope sheet, variants played together and flipped, an identity with measured contrast, a design system state by state, directions, a choice, a before and after, the report. The user plays, tunes, pins notes and seals in the browser; the answer comes back as JSON. Loaded at the first visual gate when the user picks the room."
+description: "Internal genjutsu module - the room, genjutsu's own page for its proposals: a thesis performed on a stage, variants played together and flipped, an identity with measured contrast, a design system state by state, directions, a choice, a before and after, the report. The user plays, tunes, pins notes and seals in the browser; the answer comes back as JSON. Loaded at the first visual gate when the user picks the room."
 metadata:
   internal: true
 ---
@@ -15,14 +15,16 @@ What a sentence in a chat cannot do, the room does:
 
 - **Motion is performed, not described.** The specimen plays the tracks with the easing the build
   will use (a GSAP ease or a spring is sampled into CSS `linear()`, never approximated by a
-  bezier). The user slows it to a tenth, steps it frame by frame, scrubs the dope sheet, turns on
-  the onion skin, toggles reduced motion.
+  bezier). The page is simple by default, for users who never wrote an easing: replay, slow
+  motion, pick. **Technical details** (one switch, `d`) adds the curves, the timeline, the
+  values, frame stepping, the onion skin and reduced motion.
 - **Variants share one clock.** Played together, or flipped in place (`f`, then `1 2 3`): the flip
   lands on the same instant of the other take.
-- **The user tunes, you read the numbers.** Dragging a bezier handle, a spring slider or a red bar
-  of the dope sheet records a tuned value with its old number: `lift duration 320 -> 280`.
+- **The user tunes, you read the numbers.** With Technical details on, dragging a bezier handle, a
+  spring slider or a bar of the timeline records a tuned value with its old number:
+  `lift duration 320 -> 280`. Most users never tune: their answer is a pick, a steer and notes.
 - **Colour is measured.** Every contrast ratio on an identity or a system sheet is computed in the
-  page from the values you sent.
+  page from the values you sent, and said in words (easy to read, too faint for text).
 - **Notes are pinned where they apply** (the blue pencil, `n`): the answer says on what, on which
   option, at which point.
 - **The choice is sealed.** Press and hold, or Ctrl or Cmd and Enter. The page shows when you have
@@ -84,7 +86,10 @@ the same room, and a page already open shows the new sheet by itself. Posting a 
 already in the room redraws it as its next round. Exit 5 means the sheet is invalid: the errors
 name each field, fix them and post again. Exit 2 means the room cannot run: go to the static page.
 
-The message that carries a sheet follows the preview rules: the thesis in plain text, labelled,
+Write the sheet for someone who is not a developer: `title`, `question`, an option's `name` and
+`summary` say what the user will see and feel ("each row settles before the next"), never the
+easing or the milliseconds; those stay in the tracks and in the thesis. The message that carries a
+sheet follows the preview rules: the thesis in plain text, labelled,
 its `Allowed patterns:` line, one line saying the page is the proposal and not the build, the
 room's URL from the `room:` line, and the question. The user may answer in the room or in the
 conversation; say so in a few words the first time only.
