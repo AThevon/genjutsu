@@ -104,6 +104,11 @@
       larger: 'Larger', leave: 'Leave without answering', nothing: 'No sheet yet. The agent posts one when it has something to show.',
       platform: 'Drawn in the browser: timing and curve are exact, rendering is an approximation of {p}.', reset: 'Reset',
       newSheet: 'new',
+      takeTitle: 'A new take is on its way', takeSent: 'Asked', takeRead: 'The agent has it', takeNext: 'The new take lands here',
+      takeAway: 'The agent is not listening to this sheet right now. It reads your request when it comes back, or tell it in the conversation.',
+      takeLong: 'This takes longer than usual. The take still lands here when it is ready; you can carry on elsewhere.',
+      takeCancel: 'Cancel the request', takeLetGo: 'Show the current take', takeArrived: 'New take', takeToast: 'The new take of "{x}" is here', see: 'See it',
+      cutWorking: 'new take on its way', askWorking: 'the agent is answering',
     },
     fr: {
       cuts: 'Feuilles', listening: "L'agent écoute", busy: "L'agent travaille : il lira ta réponse en revenant",
@@ -118,6 +123,11 @@
       larger: 'Agrandir', leave: 'Partir sans répondre', nothing: "Pas encore de feuille. L'agent en pose une quand il a de quoi montrer.",
       platform: 'Dessiné dans le navigateur : timing et courbe exacts, rendu approché de {p}.', reset: 'Rétablir',
       newSheet: 'nouvelle',
+      takeTitle: 'Une nouvelle prise arrive', takeSent: 'Demande envoyée', takeRead: "L'agent l'a reçue", takeNext: 'La nouvelle prise arrive ici',
+      takeAway: "L'agent n'écoute pas cette feuille pour l'instant. Il lira ta demande en revenant, ou dis-le-lui dans la conversation.",
+      takeLong: "Ça prend plus longtemps que d'habitude. La prise arrivera ici dès qu'elle est prête ; tu peux continuer ailleurs.",
+      takeCancel: 'Annuler la demande', takeLetGo: 'Revoir la prise actuelle', takeArrived: 'Nouvelle prise', takeToast: 'La nouvelle prise de « {x} » est là', see: 'Voir',
+      cutWorking: 'nouvelle prise en cours', askWorking: "l'agent répond",
     },
   }
   let lang = 'en'
@@ -132,7 +142,7 @@
   const R = window.Room = {
     h, svg, sanitize, sanitizeNodes, fillShadow, cssVar, cssClean, esc, clamp, round, t, kinds: {},
     sheets: [], status: {}, answers: {}, replies: {}, listening: {}, mode: 'live', project: '',
-    current: null, drafts: {}, seen: {}, connected: false, closed: false, instance: null,
+    current: null, drafts: {}, seen: {}, connected: false, closed: false, instance: null, working: {}, letGo: {}, arrived: null,
   }
 
   function draft(id) {
@@ -150,6 +160,22 @@
     const st = R.status[id] || 'open'
     return typeof st === 'string' ? st : 'open'
   }
+  // A retake or a question the agent has not answered yet. Everything comes from the server's state,
+  // so a reload or a second tab shows the same thing; a new round, a reply or a later answer ends it.
+  function pendingOf(s) {
+    if (!s || R.mode !== 'live') return null
+    const list = (R.answers[s.id] || []).filter(a => !a.stale)
+    const a = list[list.length - 1]
+    if (!a || (a.action !== 'retake' && a.action !== 'ask')) return null
+    if (a.round !== undefined && a.round !== (s.round || 1)) return null
+    if (statusOf(s.id) !== (a.action === 'retake' ? 'retake' : 'asked')) return null
+    if (R.letGo[`${s.id}:${a.seq}`]) return null
+    const w = R.working[s.id]
+    return { a, kind: a.action, read: !!a.consumed, readAt: typeof a.consumed === 'string' ? a.consumed : a.at, working: w && w.at >= a.at ? w : null }
+  }
+  function awaitingTake(s) { return (pendingOf(s) || {}).kind === 'retake' }
+  // the server's clock, so "nobody reads" and "it runs long" hold when the browser is on another machine
+  function serverNow() { return Date.now() + (R.skew || 0) }
   function lastAnswer(id) { const a = R.answers[id] || []; return a[a.length - 1] }
   function isLocked(id) { return statusOf(id) === 'sealed' }
 
@@ -174,7 +200,7 @@
       },
       tunedValue(path) { const x = d.tuned.get(path); return x ? x.to : undefined },
       pick(id, multi) {
-        if (isLocked(sheet.id)) return
+        if (isLocked(sheet.id) || awaitingTake(sheet)) return
         if (multi) d.pick = d.pick.includes(id) ? d.pick.filter(x => x !== id) : [...d.pick, id]
         else d.pick = [id]
         if (R.instance && R.instance.onPick) R.instance.onPick(d.pick)
@@ -239,12 +265,13 @@
       const st = statusOf(s.id)
       const consumed = lastAnswer(s.id) && lastAnswer(s.id).consumed
       const pending = st !== 'sealed' && askOf(s) === 'pick' && draft(s.id).pick.length
-      const label = st === 'sealed' ? (consumed ? `${t('sealed')} · ${t(R.mode === 'static' ? 'copied2' : 'received')}` : t('sealed'))
+      const wait = pendingOf(s)
+      const label = wait ? t(wait.kind === 'retake' ? 'cutWorking' : 'askWorking') : st === 'sealed' ? (consumed ? `${t('sealed')} · ${t(R.mode === 'static' ? 'copied2' : 'received')}` : t('sealed'))
         : pending ? t('chosen', { x: draft(s.id).pick.map(p => p === '_other' ? (lang === 'fr' ? 'autre' : 'other') : String.fromCharCode(65 + Math.max(0, (s.options || []).findIndex(o => o.id === p)))).join(' + ') }) : t(st)
       list.append(h('button', {
         class: `cut${R.seen[s.id] ? '' : ' fresh'}`, 'aria-current': s.id === R.current ? 'true' : 'false',
         onclick: () => go(s.id),
-      }, h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), h('span', { class: 'ct' }, s.title), h('span', { class: `s ${pending ? 'chosen' : st}` }, `${s.kind} · ${label}`)))
+      }, h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), h('span', { class: 'ct' }, s.title), h('span', { class: `s ${wait ? 'working' : pending ? 'chosen' : st}` }, `${s.kind} · ${label}`)))
     })
   }
 
@@ -289,7 +316,7 @@
     if (st === 'sealed') sheetEl.append(h('div', { class: 'stamp', 'aria-label': t('sealed') }, '幻'))
     const ctx = makeCtx(s)
     // the words of a sealed free answer come back with it
-    if (st === 'sealed' && !ctx.draft.other) { const a = (R.answers[s.id] || []).filter(a => a.action === 'seal').pop(); if (a && a.other) ctx.draft.other = a.other }
+    if (st === 'sealed' && !ctx.draft.other) { const a = (R.answers[s.id] || []).filter(a => a.action === 'seal' && !a.stale && (a.round === undefined || a.round === (s.round || 1))).pop(); if (a && a.other) ctx.draft.other = a.other }
     let body
     try {
       R.instance = kind ? kind(s, ctx) : null
@@ -300,14 +327,80 @@
       body = h('pre', { class: 'mono' }, `This sheet could not be drawn: ${e.message}`)
     }
     // the pick shows again after a redraw: the draft's, or the one that was sealed
-    const sealedWith = (R.answers[s.id] || []).filter(a => a.action === 'seal').map(a => a.pick).filter(Boolean).pop()
+    // only a seal of this round, on a sheet that is still sealed: an older round's pick is history
+    const sealedWith = st === 'sealed' ? (R.answers[s.id] || []).filter(a => a.action === 'seal' && !a.stale && (a.round === undefined || a.round === (s.round || 1))).map(a => a.pick).filter(Boolean).pop() : undefined
     const picks = ctx.draft.pick.length ? ctx.draft.pick : sealedWith ? [].concat(sealedWith) : []
     if (R.instance && R.instance.onPick && picks.length) requestAnimationFrame(() => R.instance && R.instance.onPick(picks))
+    body.classList.add('sheet-body')
+    els.wait = h('div', { class: 'wait-slot' })
+    head.before(els.wait)
     sheetEl.append(body, renderThread(s), h('div', { class: 'notes-layer' }))
+    if (R.arrived === s.id) {
+      // the take the user asked for: it comes in, and says so
+      R.arrived = null
+      sheetEl.classList.add('arrive')
+      const k = sheetEl.querySelector('.kicker')
+      const steer = ((R.answers[s.id] || []).filter(a => a.action === 'retake' && !a.stale).pop() || {}).steer
+      if (k) k.append(h('span', { class: 'arrived' }, t('takeArrived'), steer ? ` · ${steer}` : ''))
+    }
     els.main.append(sheetEl)
     els.sheet = sheetEl
+    updateWait()
     wireNotes(sheetEl, ctx)
     drawPins()
+  }
+
+  // ----------------------------------------------------------------- waiting for a new take
+
+  // The banner over a sheet whose new take is on its way. It says only what is true: sent, read
+  // by the agent, what the agent says it is doing. When nobody reads, or it runs long, it says so
+  // and gives the hand back; it never spins on nothing.
+  function updateWait() {
+    const s = sheetById(R.current)
+    const slot = els.wait
+    if (!s || !slot || !els.sheet) return
+    const p = pendingOf(s)
+    const take = p && p.kind === 'retake'
+    els.sheet.classList.toggle('awaiting', !!take)
+    if (!take) { if (slot.firstChild) slot.innerHTML = ''; return }
+    const now = serverNow()
+    const since = Date.parse(p.read ? (p.working && p.working.at > p.readAt ? p.working.at : p.readAt) : p.a.at)
+    const away = !p.read && !R.listening[s.id] && now - Date.parse(p.a.at) > 8000
+    const long = p.read && now - since > 150000
+    const key = [p.a.seq, p.read, p.working && p.working.text, away, long, R.connected].join('|')
+    if (slot.dataset.key === key) return
+    slot.dataset.key = key
+    const step = (done, on, text, detail) => h('li', { class: `${done ? 'done' : ''}${on ? ' on' : ''}` }, h('i'), h('span', null, text, detail && h('small', null, detail)))
+    slot.innerHTML = ''
+    slot.append(h('section', { class: 'wait', role: 'status', 'aria-live': 'polite' },
+      h('div', { class: 'ring', 'aria-hidden': 'true' }, svg('svg', { viewBox: '0 0 46 46' }, svg('path', { d: 'M23 3c11 0 20 8 20 19 0 12-9 21-21 21C10 43 3 34 3 23 3 12 12 4 25 4' })), h('b', null, '幻')),
+      h('div', { class: 'wtext' },
+        h('h2', null, t('takeTitle'), p.a.steer && h('span', { class: 'steerword' }, p.a.steer)),
+        p.a.text && h('p', { class: 'said' }, `« ${p.a.text} »`),
+        h('ol', { class: 'steps' },
+          step(true, false, t('takeSent')),
+          step(p.read, !p.read, t('takeRead'), p.working && p.working.text),
+          step(false, p.read, t('takeNext'))),
+        (away || long || !R.connected) && h('p', { class: 'wnote' }, !R.connected ? t('offline') : away ? t('takeAway') : t('takeLong')),
+        h('div', { class: 'wacts' },
+          !p.read && h('button', { class: 'btn small', onclick: () => retract(s, p.a) }, t('takeCancel')),
+          (long || away) && h('button', { class: 'btn small', onclick: () => { R.letGo[`${s.id}:${p.a.seq}`] = true; updateWait(); renderBar(); renderCuts() } }, t('takeLetGo'))))))
+  }
+  async function retract(s, a) {
+    try { await fetch('api/retract', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sheet: s.id, seq: a.seq }) }) } catch {}
+    await refresh()
+  }
+  // the clock behind "it runs long" and "nobody reads": the banner redraws only when its words change
+  setInterval(() => { if (els.wait && els.wait.firstChild) updateWait() }, 1000)
+
+  function toast(text, action) {
+    const old = document.querySelector('.toast-room')
+    if (old) old.remove()
+    const el = h('div', { class: 'toast-room', role: 'status' }, h('span', null, text),
+      action && h('button', { class: 'btn small', onclick: () => { el.remove(); action() } }, t('see')),
+      h('button', { class: 'iconbtn', 'aria-label': t('close'), onclick: () => el.remove() }, '×'))
+    document.body.append(el)
+    setTimeout(() => el.remove(), 9000)
   }
 
   // ----------------------------------------------------------------- the thread
@@ -354,7 +447,8 @@
     const d = draft(s.id)
     const ask = askOf(s)
     const st = statusOf(s.id)
-    const locked = st === 'sealed'
+    const waitingTake = awaitingTake(s)
+    const locked = st === 'sealed' || waitingTake
     bar.className = `bar${locked ? ' done' : ''}`
 
     const field = h('textarea', { class: 'field', rows: '1', placeholder: d.retaking ? t('say') : t('say'), 'aria-label': t('say') })
@@ -370,7 +464,7 @@
     const n = d.notes.length, tn = d.tuned.size
     if (tn) info.append(h('span', { class: 'pencil' }, tn === 1 ? t('tuned1') : t('tuned', { n: tn })), h('button', { class: 'chip', onclick: resetTuned }, t('reset')))
     if (n) info.append(h('span', { class: 'pencil' }, n === 1 ? t('note1') : t('notes', { n })))
-    if (locked) info.append(h('span', null, t(R.mode === 'static' ? 'sealedStatic' : 'sealedLine')))
+    if (locked && !waitingTake) info.append(h('span', null, t(R.mode === 'static' ? 'sealedStatic' : 'sealedLine')))
 
     const msg = h('div', { class: 'msg' })
     if (d.retaking && (STEERS[s.kind] || []).length) {
@@ -442,7 +536,7 @@
   // an approval. Sheets the user has not decided on are left alone.
   function toConfirm() {
     return R.sheets.filter(x => {
-      if (isLocked(x.id) || askOf(x) === 'none' || draft(x.id).retaking) return false
+      if (isLocked(x.id) || askOf(x) === 'none' || draft(x.id).retaking || awaitingTake(x)) return false
       const dd = draft(x.id)
       // the free answer counts once it holds words
       if (askOf(x) === 'pick') return dd.pick.length > 0 && (!dd.pick.includes('_other') || !!(dd.other || '').trim())
@@ -594,6 +688,8 @@
 
   R.noting = false
   function noting(on) {
+    // a sheet whose new take is on its way takes no note: it would belong to the take being replaced
+    if (on && awaitingTake(sheetById(R.current))) return
     R.noting = !!on && !!els.sheet && !isLocked(R.current)
     if (els.sheet) els.sheet.classList.toggle('noting', R.noting)
     const b = els.bar && els.bar.querySelector('[aria-pressed][title="n"]')
@@ -672,7 +768,7 @@
     if (els.overlay && e.key !== '?') return
     if (R.instance && R.instance.onKey && R.instance.onKey(e)) { e.preventDefault(); return }
     const s = sheetById(R.current)
-    if (/^[1-8]$/.test(e.key) && s && Array.isArray(s.options)) {
+    if (/^[1-8]$/.test(e.key) && s && Array.isArray(s.options) && !awaitingTake(s)) {
       const o = s.options[Number(e.key) - 1]
       if (o) { makeCtx(s).pick(o.id, s.kind === 'choice' && s.multi); e.preventDefault() }
       // the number after the last option goes to the free answer
@@ -700,14 +796,22 @@
     R.answers = st.answers || {}
     R.replies = st.replies || {}
     R.listening = st.listening || {}
+    R.working = st.working || {}
+    if (st.now) R.skew = Date.parse(st.now) - Date.now()
     R.project = st.project || R.project
+    // a new round: the old picks, values and notes belong to the old one
+    for (const x of R.sheets) {
+      if (rounds[x.id] === undefined || rounds[x.id] === x.round) continue
+      R.drafts[x.id] = undefined
+      if (x.id !== R.current) { R.seen[x.id] = false; toast(t('takeToast', { x: x.title }), () => { R.arrived = x.id; go(x.id) }) }
+    }
     const added = R.sheets.filter(s => !before.has(s.id))
     const cur = sheetById(R.current)
     const curDone = !cur || ['sealed', 'retake', 'left'].includes(statusOf(cur.id))
     if (added.length && curDone) return go(added[added.length - 1].id, { force: true })
     if (cur && rounds[cur.id] !== undefined && rounds[cur.id] !== cur.round) {
       // the agent redrew this sheet: start it again, the old draft no longer applies
-      R.drafts[cur.id] = undefined
+      R.arrived = cur.id
       return go(cur.id, { force: true })
     }
     if (!R.current && R.sheets.length) return go(R.sheets[R.sheets.length - 1].id)
@@ -718,6 +822,8 @@
       if (old && old.classList.contains('thread')) old.replaceWith(fresh)
       else els.sheet.querySelector('.notes-layer').before(fresh)
     }
+    updateWait()
+    renderCuts()
     renderChrome()
     renderBar()
   }

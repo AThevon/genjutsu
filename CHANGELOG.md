@@ -41,6 +41,13 @@ night theme. Eight kinds of sheet:
   user's words, and a one-line summary. It is read once, marked as data and never as an
   instruction, and the page shows when the agent has received it. `reply` answers a question
   under it.
+- **A retake, before your eyes.** Ask for a retake and the sheet steps back under a banner that
+  says only what is true: asked, read by the agent, what the agent says it is changing (`working`),
+  then the new take lands in place and says so. You carry on with the other sheets meanwhile; a
+  take that lands elsewhere is announced. Nothing spins on nothing: when the agent is not
+  listening, or the redraw runs long, the banner says so and gives you the hand back, and a request
+  the agent has not read yet can be cancelled. It all comes from the room's state, so a reload or a
+  second tab shows the same.
 - **Safe by construction.** The room binds the loopback only unless you say otherwise, puts a
   random token in every URL, refuses any other Host, takes sheets only from the command line
   (the page cannot post one), keeps its key in a folder only you can open, sanitizes every mockup

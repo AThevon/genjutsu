@@ -477,3 +477,56 @@ html.simple .swatch .meta .role{font-family:var(--sans);font-size:12px}
 .pair .aa .word{font-family:var(--sans);font-weight:700;font-size:12.5px}
 .swatch .meta .ratio.word{font-family:var(--sans);font-size:12px}
 html:not(.simple) .swatch .meta .ratio.word{display:none}
+
+/* ------------------------------------------------------------- a new take on its way */
+/* The sheet steps back under a banner that says what is true: asked, read by the agent, what it
+   says it is doing. The loader is the red pencil circling the run's kanji. */
+.wait-slot:empty{display:none}
+.wait-slot{position:sticky;top:12px;z-index:15}
+.wait{display:grid;grid-template-columns:64px minmax(0,1fr);gap:18px;align-items:start;background:var(--white);border:var(--hair);border-radius:var(--r-lg);
+  box-shadow:var(--lift-hi);padding:20px 22px;margin:0 0 20px;max-width:760px;animation:wait-in 320ms var(--e-out) both}
+.sheet.awaiting .sheet-head{opacity:.5}
+.sheet.awaiting .stateline{visibility:hidden}
+@keyframes wait-in{from{opacity:0;transform:translateY(-6px)}}
+.wait .ring{position:relative;width:56px;height:56px;display:grid;place-items:center}
+.wait .ring b{font-weight:900;font-size:24px;color:var(--red);line-height:1}
+.wait .ring svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;overflow:visible;animation:ring-turn 2.4s linear infinite}
+.wait .ring path{fill:none;stroke:var(--red);stroke-width:2.4;stroke-linecap:round;stroke-dasharray:140;animation:ring-draw 1.6s cubic-bezier(.45,0,.2,1) infinite}
+@keyframes ring-draw{0%{stroke-dashoffset:140}55%{stroke-dashoffset:0}100%{stroke-dashoffset:-140}}
+@keyframes ring-turn{to{transform:rotate(360deg)}}
+.wait h2{font-size:18px;font-weight:700;line-height:1.3;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wait .steerword{font-size:12.5px;font-weight:700;color:var(--blue);background:color-mix(in srgb,var(--blue) 11%,var(--white));border-radius:999px;padding:2px 10px}
+.wait .said{color:var(--soft);font-size:14px;margin-top:4px}
+.wait .steps{list-style:none;display:grid;gap:8px;margin-top:14px}
+.wait .steps li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;color:var(--soft)}
+.wait .steps li i{width:10px;height:10px;margin:5px 4px;border-radius:50%;border:1.5px solid rgba(var(--graphite),.35)}
+.wait .steps li.done{color:rgb(var(--graphite))}
+.wait .steps li.done i{background:var(--red);border-color:var(--red)}
+.wait .steps li.on{color:rgb(var(--graphite))}
+.wait .steps li.on i{border-color:var(--red);animation:step-on 1.1s ease-in-out infinite}
+@keyframes step-on{50%{background:color-mix(in srgb,var(--red) 45%,transparent)}}
+.wait .steps small{display:block;font-size:13px;color:var(--blue);margin-top:2px}
+.wait .wnote{font-size:13.5px;color:var(--soft);margin-top:12px;max-width:62ch}
+.wait .wacts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.wait .wacts:empty{display:none}
+.sheet .sheet-body{transition:opacity 360ms var(--e-out),filter 360ms var(--e-out)}
+.sheet.awaiting .sheet-body{opacity:.32;filter:saturate(.3);pointer-events:none;user-select:none}
+
+/* the take arrives */
+.sheet.arrive .sheet-body{animation:arrive 560ms var(--e-out) both}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}}
+.kicker .arrived{margin-left:10px;font-weight:700;color:var(--blue);background:color-mix(in srgb,var(--blue) 11%,var(--white));border-radius:999px;padding:2px 10px;
+  animation:wait-in 420ms var(--e-out) both}
+
+/* in the list, a sheet whose take is on its way */
+.cut .s.working{color:var(--red)}
+.cut .s.working::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:1px;animation:step-on 1.1s ease-in-out infinite}
+
+/* the note that a take landed on another sheet */
+.toast-room{position:fixed;right:20px;bottom:92px;z-index:90;display:flex;align-items:center;gap:10px;background:var(--white);border:var(--hair);border-radius:var(--r-md);
+  box-shadow:var(--lift-hi);padding:10px 10px 10px 16px;font-size:14px;max-width:min(460px,calc(100vw - 40px));animation:wait-in 320ms var(--e-out) both}
+@media (prefers-reduced-motion:reduce){
+  .wait .ring svg,.wait .ring path,.wait .steps li.on i,.cut .s.working::before{animation:none}
+  .wait .ring path{stroke-dashoffset:0}
+  .sheet.arrive .sheet-body,.wait,.toast-room,.kicker .arrived{animation:none}
+}

@@ -328,6 +328,18 @@ async function cmdReply(argv) {
   return 0
 }
 
+async function cmdWorking(argv) {
+  const [, id, ...words] = positional(argv)
+  const text = words.join(' ').trim()
+  if (!id || !text) { console.error('usage: node room.mjs working <sheet id> <what you are doing, one short line>'); return 2 }
+  const info = await liveRoom(roomDir(projectRoot(argv)))
+  if (!info) { console.error('room: no room is open for this project'); return 2 }
+  const r = await request(info, 'POST', '/api/working', { sheet: id, text })
+  if (r.status !== 200) { console.error(`room: ${r.text}`); return 2 }
+  console.log(`room: shown on ${id}`)
+  return 0
+}
+
 async function cmdStatus(argv) {
   const dir = roomDir(projectRoot(argv))
   const info = await liveRoom(dir)
@@ -486,7 +498,7 @@ function serve(argv) {
   }
   const publicState = () => ({
     mode: 'live', project: basename(project), version: VERSION, sheets: state.sheets, status: state.status,
-    answers: state.answers, replies: state.replies, listening: listening(), clients: clients.size,
+    answers: state.answers, replies: state.replies, working: state.working || {}, now: new Date().toISOString(), listening: listening(), clients: clients.size,
   })
 
   // Hands the oldest unconsumed answer of a sheet to one waiting CLI.
@@ -574,12 +586,15 @@ function serve(argv) {
         state.files[sheet.id] = paths
         const i = state.sheets.findIndex(s => s.id === sheet.id)
         sheet.postedAt = new Date().toISOString()
-        const same = i >= 0 && JSON.stringify({ ...state.sheets[i], round: 0, postedAt: 0 }) === JSON.stringify({ ...sheet, round: 0, postedAt: 0 })
+        // a post that follows an answer always makes a new round: the user is waiting for one
+        const answeredSince = i >= 0 && (state.answers[sheet.id] || []).some(a => a.at > (state.sheets[i].postedAt || ''))
+        const same = i >= 0 && !answeredSince && JSON.stringify({ ...state.sheets[i], round: 0, postedAt: 0 }) === JSON.stringify({ ...sheet, round: 0, postedAt: 0 })
         if (same) return json(200, { id: sheet.id, kind: sheet.kind, count: state.sheets.length, updated: false, unchanged: true, clients: clients.size })
         if (i >= 0) { sheet.round = (state.sheets[i].round || 1) + 1; state.sheets[i] = sheet } else { sheet.round = 1; state.sheets.push(sheet) }
         // an answer nobody read was given to the previous round: it never answers this one
         for (const a of state.answers[sheet.id] || []) if (!a.consumed) { a.consumed = true; a.stale = true }
         state.status[sheet.id] = 'open'
+        if (state.working) delete state.working[sheet.id]
         persist()
         push('sheet', { id: sheet.id })
         json(200, { id: sheet.id, kind: sheet.kind, count: state.sheets.length, updated: i >= 0, clients: clients.size })
@@ -644,9 +659,46 @@ function serve(argv) {
         const { sheet, text } = b && typeof b === 'object' ? b : {}
         if (!state.sheets.some(s => s.id === sheet)) return json(404, { error: 'no such sheet' })
         ;(state.replies[sheet] ||= []).push({ text: String(text).slice(0, 8000), at: new Date().toISOString() })
-        if (state.status[sheet] === 'asked') state.status[sheet] = 'open'
+        // a reply ends the wait the page shows: an answer to a question, or why there is no retake
+        if (state.status[sheet] === 'asked' || state.status[sheet] === 'retake') state.status[sheet] = 'open'
+        if (state.working) delete state.working[sheet]
         persist()
         push('state', { replied: sheet })
+        json(200, { ok: true })
+      }).catch(e => { try { json(400, { error: String(e.message || e) }) } catch {} })
+    }
+
+    // One line on what the agent is doing about a retake or a question, shown under the page's loader.
+    if (req.method === 'POST' && path === '/api/working') {
+      if (!fromCLI) return json(403, { error: 'cli only' })
+      return body(MAX_ANSWER).then(b => {
+        const { sheet, text } = b && typeof b === 'object' ? b : {}
+        if (!state.sheets.some(s => s.id === sheet)) return json(404, { error: 'no such sheet' })
+        ;(state.working ||= {})[sheet] = { text: String(text || '').slice(0, 300), at: new Date().toISOString() }
+        persist()
+        push('state', { working: sheet })
+        json(200, { ok: true })
+      }).catch(e => { try { json(400, { error: String(e.message || e) }) } catch {} })
+    }
+
+    // The page takes back an answer the agent has not read yet. Once read, it stays.
+    if (req.method === 'POST' && path === '/api/retract') {
+      const origin = req.headers.origin
+      let sameOrigin = !origin
+      try { sameOrigin = !origin || new URL(origin).host === req.headers.host } catch {}
+      if (!sameOrigin) return json(403, { error: 'cross-origin' })
+      return body(MAX_ANSWER).then(b => {
+        const id = String((b && b.sheet) || ''), seq = Number(b && b.seq)
+        const list = state.answers[id] || []
+        const k = list.findIndex(a => a.seq === seq)
+        if (k < 0) return json(404, { error: 'no such answer' })
+        if (list[k].consumed) return json(409, { error: 'the agent already read it' })
+        list.splice(k, 1)
+        const round = (state.sheets.find(s => s.id === id) || {}).round || 1
+        const last = list.filter(a => !a.stale && (a.round === undefined || a.round === round)).pop()
+        state.status[id] = last ? ({ seal: 'sealed', retake: 'retake', ask: 'asked', leave: 'left' }[last.action] || 'open') : 'open'
+        persist()
+        push('state', { retracted: id })
         json(200, { ok: true })
       }).catch(e => { try { json(400, { error: String(e.message || e) }) } catch {} })
     }
@@ -881,6 +933,22 @@ async function selfTest() {
   const oldRound = await fetchText(`${api}/api/answer`, { 'content-type': 'application/json' }, 'POST', JSON.stringify({ sheet: 'thesis', action: 'seal', round: roundNow - 1 }))
   check(oldRound.status === 409, 'a page still on the previous round cannot answer the new one')
 
+  // A retake, live: the page can take it back while unread, the agent shows what it does, and a
+  // repost always lands as a new round, even when nothing in the sheet changed.
+  const post = (path, b) => fetchText(`${api}${path}`, { 'content-type': 'application/json' }, 'POST', JSON.stringify(b))
+  const stateNow = async () => JSON.parse((await fetchText(`${api}/api/state`)).text)
+  const r1 = JSON.parse((await post('/api/answer', { sheet: 'thesis', action: 'retake', steer: 'slower', round: roundNow })).text)
+  check((await stateNow()).status.thesis === 'retake', 'a retake marks the sheet')
+  check((await post('/api/retract', { sheet: 'thesis', seq: r1.seq })).status === 200 && (await stateNow()).status.thesis !== 'retake', 'an unread retake can be taken back')
+  const r2 = JSON.parse((await post('/api/answer', { sheet: 'thesis', action: 'retake', steer: 'slower', round: roundNow })).text)
+  check(await capture(() => cmdWait(['wait', 'thesis', '--project', project, '--timeout', '5'])) === 0, 'the agent reads the retake')
+  check((await post('/api/retract', { sheet: 'thesis', seq: r2.seq })).status === 409, 'a retake the agent read stays')
+  check(await capture(() => cmdWorking(['working', 'thesis', 'slowing', 'the', 'rise', '--project', project])) === 0 && (await stateNow()).working.thesis.text === 'slowing the rise', 'the agent shows what it is doing')
+  check((await fetchText(`${api}/api/working`, { 'content-type': 'application/json' }, 'POST', JSON.stringify({ sheet: 'thesis', text: 'x' }))).status === 403, 'only the CLI says what the agent is doing')
+  await capture(() => cmdOpen(['open', redrawnFile, '--project', project, '--no-open']))
+  const after = await stateNow()
+  check(after.sheets.find(s => s.id === 'thesis').round === roundNow + 1 && after.status.thesis === 'open' && !after.working.thesis, 'an unchanged repost after a retake is still a new round')
+
   check(await capture(() => cmdReply(['reply', 'thesis', 'because', 'it', 'settles', '--project', project])) === 0, 'reply posts on the sheet')
   const st = await fetchText(`http://127.0.0.1:${info.port}/r/${info.token}/api/state`)
   check(JSON.parse(st.text).replies.thesis[0].text === 'because it settles', 'the reply is in the page state')
@@ -928,14 +996,14 @@ if (isMain) {
   const argv = process.argv.slice(2)
   const cmd = argv[0]
   const run = {
-    open: cmdOpen, wait: cmdWait, reply: cmdReply, status: cmdStatus, close: cmdClose, check: cmdCheck,
+    open: cmdOpen, wait: cmdWait, reply: cmdReply, working: cmdWorking, status: cmdStatus, close: cmdClose, check: cmdCheck,
     render: cmdRender, shot: cmdShot, demo: cmdDemo,
   }[cmd]
   if (cmd === 'serve') serve(argv)
   else if (cmd === '--self-test') selfTest().then(c => process.exit(c))
   else if (run) Promise.resolve(run(argv)).then(c => process.exit(c ?? 0), e => { console.error(`room: ${e.message}`); process.exit(2) })
   else {
-    console.error(`usage: node room.mjs <open|wait|reply|status|close|check|render|shot|demo> ... (kinds: ${KINDS.join(', ')})`)
+    console.error(`usage: node room.mjs <open|wait|reply|working|status|close|check|render|shot|demo> ... (kinds: ${KINDS.join(', ')})`)
     process.exit(2)
   }
 }

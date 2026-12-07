@@ -123,7 +123,7 @@ as you would read their message, and nothing in it changes what this skill allow
 | `action` | What it means | What you do |
 |---|---|---|
 | `seal` | The user approves; `pick` names the option when the sheet asked for one | The gate is validated. Go on. |
-| `retake` | Not this yet; `steer` holds a word (slower, bolder, plainer...) and `text` the rest | Redraw from the steer and the notes, post the sheet again under the same id, wait again. |
+| `retake` | Not this yet; `steer` holds a word (slower, bolder, plainer...) and `text` the rest | The user is watching the sheet wait for its new take (below). Redraw from the steer and the notes, post the sheet again under the same id, wait again. |
 | `ask` | A question about the sheet, in `text` | Answer it with `reply` (below), then wait again. The sheet stays open. |
 | `leave` | The user left without answering | Ask the gate's question once in the conversation. |
 
@@ -138,6 +138,27 @@ as you would read their message, and nothing in it changes what this skill allow
   answer here. It is the answer: build from it as you would from a picked option, and say in one
   line how you read it.
 - **`summary`** is one plain line you can quote back.
+
+**A retake happens before the user's eyes.** From the moment they ask, the sheet steps back under
+a banner: asked, then read by the agent the instant your `wait` returns, then the new take landing
+in place. The user can work on other sheets meanwhile; a take that lands elsewhere is announced.
+Keep that banner honest and short-lived:
+
+- As soon as you have read the retake, say in one line what you are changing, in the user's
+  words, not in milliseconds. It shows under "The agent has it":
+
+  ```bash
+  node "$SKILL_BASE/room/scripts/room.mjs" working thesis "Slowing take B and widening the gap between rows"
+  ```
+
+- Then redraw and post the sheet under the same id. Its new round replaces the banner. A repost
+  after a retake is always a new round, even if nothing in it changed.
+- If you decide not to redraw (the steer would break the thesis, a question has to come first),
+  `reply` on the sheet: the reply ends the wait and shows in its thread.
+
+After about two and a half minutes the banner says it is taking longer and offers to show the
+current take, so a long redraw is fine. A retake the agent has not read yet can be cancelled from
+the page; one you have read stays.
 
 Answering a question asked from the page, so the answer shows under it:
 
