@@ -189,6 +189,9 @@
       }
     }
     if (typeof spec !== 'string') return fallback(String(spec))
+    // SwiftUI's named springs, as Apple defines them (duration 0.5 s)
+    const swiftSpring = { smooth: 0, '.smooth': 0, snappy: 0.15, '.snappy': 0.15, bouncy: 0.3, '.bouncy': 0.3 }[spec.trim()]
+    if (swiftSpring !== undefined) return Object.assign(parse({ spring: { duration: 0.5, bounce: swiftSpring } }, durationMs), { label: spec.trim() })
     const s = spec.trim()
     const key = s.toLowerCase().replace(/\s+/g, '')
     let m = /^cubic-bezier\(([^)]+)\)$/i.exec(s)

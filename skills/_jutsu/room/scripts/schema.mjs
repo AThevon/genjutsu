@@ -1,3 +1,15 @@
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+
+// The page's own easing parser, so an easing the page would not know is refused here.
+const Ease = (() => {
+  try {
+    const ctx = { window: {} }
+    vm.runInNewContext(readFileSync(new URL('../app/ease.js', import.meta.url), 'utf8'), ctx)
+    return ctx.window.Ease
+  } catch { return null }
+})()
+
 // What a sheet must hold for the room to draw it. Errors are sentences an agent can act on,
 // each with the path of the field. references/sheets.md documents the same format.
 
@@ -52,7 +64,12 @@ function stage(st, p, e) {
 }
 
 export function easingErrors(ez) {
-  if (typeof ez === 'string') return ez.trim() ? [] : ['an easing']
+  if (typeof ez === 'string') {
+    if (!ez.trim()) return ['an easing']
+    if (Ease && Ease.parse(ez).unknown) return [`easing "${ez}" is not one the room knows: write the curve, as cubic-bezier(...), linear(...) or {"spring": {...}}`]
+    return []
+  }
+  if (Array.isArray(ez)) return ez.length === 4 && ez.every(isNum) ? [] : ['easing: four numbers, as cubic-bezier takes them']
   if (isObj(ez) && isObj(ez.spring)) {
     const sp = ez.spring
     const forms = [

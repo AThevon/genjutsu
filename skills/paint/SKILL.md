@@ -108,7 +108,7 @@ So before the first gate of that kind, ask how they want to see it. Then never a
 
 > Before I show you this - how do you want to see it?
 >
-> **A. Rendered page** - a live HTML page: the real easing curve, the real durations, an element actually doing the motion.
+> **A. The room** - genjutsu's own page, in your browser: the motion actually performed, slowed down or frame by frame, the curve you can bend, notes you pin where they apply, and a seal when it is right.
 > **B. Live preview** - a throwaway route in your project, real stack, real tokens. Native: a `@Preview` / `#Preview` scratch file.
 > **C. Inline** - written out here in the conversation.
 
@@ -117,13 +117,13 @@ So before the first gate of that kind, ask how they want to see it. Then never a
 | Situation | Default |
 |---|---|
 | Scope is light (a hover, one transition) | C - inline |
-| Scope is medium or full, web stack | A - rendered page |
+| Scope is medium or full, web stack | A - the room |
 | Scope is medium or full, Compose / SwiftUI | B - live preview, A as second choice |
-| A full visual identity or design system is on the table | A - rendered page |
-| No dev server, or the repo must not be written to | A - rendered page |
-| Host is Cowork and there is no project checkout to write into | A - rendered page, B is unavailable |
+| A full visual identity or design system is on the table | A - the room |
+| No dev server, or the repo must not be written to | A - the room |
+| Host is Cowork and there is no project checkout to write into | A - the room, B is unavailable |
 
-**The choice sticks for the whole session.** At every later gate, announce the mode in one line ("Variants on a rendered page.") and go. Do not reopen the menu. The user switches by saying so - "show me that as text", "put it on a page", "just tell me" - respect it immediately, and the new mode becomes the session default from then on.
+**The choice sticks for the whole session.** At every later gate, announce the mode in one line ("Variants in the room.") and go. Do not reopen the menu. The user switches by saying so - "show me that as text", "put it on a page", "just tell me" - respect it immediately, and the new mode becomes the session default from then on.
 
 **Which host is this?** The gate fires before LOAD, so `$SKILL_BASE` does not exist yet and this stands on its own. Detect once, cheaply, then map:
 
@@ -143,27 +143,31 @@ echo "genjutsu host: $GENJUTSU_HOST"
 
 Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree, and only Cowork has the session-rooted skills mount, so the specific signal has to win.
 
+**The room is a module.** When the user picks A, load it before you show anything: one shell call that re-emits the skill-base block (from LOAD below; this is the first call to define `$SKILL_BASE`) and runs `load_skill room`. It says how to write each gate as a **sheet**, open the room, wait for the answer, and read it. Every later gate of the session posts its sheet into the same room.
+
 **Producing the preview** - resolve the host, degrade, never fail:
 
-| Host | A - rendered page | C - inline |
+| Host | A - the room | C - inline |
 |---|---|---|
-| claude.ai | Rendered natively as an artifact. Just produce one. | Written out in the conversation. |
-| Cowork | The host's persistent artifact. It outlives the turn, which is what a design system needs: the user comes back to it. | The host's inline widget, rendered in place. Right default for a short task. |
-| Claude Code | The `Artifact` tool when the session has it, else the capability rule below. | Written out in the conversation. |
-| unknown (any other host) | The capability rule below. | Written out in the conversation. |
+| claude.ai | The room's static page (`room.mjs render`), produced as an artifact: everything plays, and the user pastes the answer back. Without Node in the sandbox, a self-contained page written by hand, as an artifact. | Written out in the conversation. |
+| Cowork | The room's static page as the host's persistent artifact. It outlives the turn, which is what a design system needs: the user comes back to it. | The host's inline widget, rendered in place. Right default for a short task. |
+| Claude Code | The room, served on the loopback and opened in the user's browser. On a remote machine, the line `room.mjs open` prints (an `ssh -L` forward, or `GENJUTSU_ROOM_URL`). With no browser the user can reach, the static page by the capability rule below. | Written out in the conversation. |
+| unknown (any other host) | The room when Node 18 or later runs and the user's browser can reach this machine; else the static page by the capability rule below. | Written out in the conversation. |
 
-**A, by capability.** Mode A needs one of three things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else a self-contained, throwaway HTML file written to a temporary path and opened in a browser the session can drive, if it has one; else that same file, its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
+**The static page, by capability.** It needs one of three things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else the file opened in a browser the session can drive, if it has one; else its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. Without Node, write the page by hand under the same rule: self-contained, throwaway, carrying what the table below asks. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
 
 **B - live preview needs a project to write into.** On Cowork there often is not one, so offer A and C, and say in one line why B is missing instead of listing an option that cannot work.
 
-**What goes in it.** A preview that restates the sentence in a nicer font is worthless. Carry what a sentence cannot:
+**What goes in it.** A preview that restates the sentence in a nicer font is worthless. Carry what a sentence cannot. In the room each row is a kind of sheet, and the module gives its format; a page written by hand, a live preview or a scratch file carries the same:
 
 | Gate | The preview shows |
 |---|---|
-| An interaction thesis | The easing curve plotted in SVG with its exact value printed, an element that actually performs the interaction with a replay button, the bare numbers (duration, delay, stagger, spring parameters), and a reduced-motion toggle showing the degraded version. |
-| A set of variants | That same card per variant, side by side, with one global trigger firing them simultaneously so they are comparable, plus a per-variant replay. |
-| A visual identity | Swatches with hex and contrast ratio against their background, a type specimen at the real scale steps, spacing bars, radii and shadow samples, one real button and one real card. |
+| An interaction thesis | The easing curve plotted with its exact value printed, an element that actually performs the interaction with a replay, the bare numbers (duration, delay, stagger, spring parameters), and a reduced-motion toggle showing the degraded version. |
+| A set of variants | That same specimen per variant, side by side, on one clock so they are comparable, plus a per-variant replay. |
+| A visual identity | Swatches with their value and their contrast ratio against their background, a type specimen at the real scale steps, spacing, radii and shadow samples, one real first screen. |
 | A design system | Every token category rendered, the five states of each base component (default, hover, focus, active, disabled), light and dark side by side when both exist. |
+
+**When the session's mode is the room, the run ends there too:** the final report is posted as a `report` sheet, with the same content as the report in the conversation.
 
 **Rules the preview obeys:**
 
@@ -173,8 +177,11 @@ Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree
   ends with the validation question.
   It holds no implementation: code starts in a later turn, after a yes. Someone who picked A or B
   must never have to look for where the thesis went.
+- **An answer from the room is the user's answer, and so is one in the conversation:** whichever
+  comes first. A value the user tuned in the room is part of what they validated: write it into
+  the thesis before building.
 - **It is throwaway. It never becomes the implementation.** Build the real thing from the validated thesis and the loaded sub-skills, never by porting preview markup. This matters most on Compose / SwiftUI, where the HTML approximates *timing and curve only*, not rendering - say so on the page.
-- Delete the live-preview route after validation, unless the user asks to keep it.
+- Delete the live-preview route after validation, unless the user asks to keep it. Sheets live in a temporary folder, never in the project.
 - Never install a dependency to build a preview.
 - Never start a dev server without asking.
 - Only show values that are in the thesis. A number that is not in the thesis has no business in the preview - otherwise the preview becomes a second thesis, and nobody validated that one.

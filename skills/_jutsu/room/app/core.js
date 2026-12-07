@@ -57,13 +57,13 @@
     en: {
       cuts: 'Sheets', listening: 'The agent is listening', busy: 'The agent is working; it reads your answer when it comes back',
       offline: 'Room offline, reconnecting', closed: 'The agent closed this room', staticMode: 'Static page: your answer is copied for the agent',
-      open: 'open', sealed: 'sealed', retake: 'retake asked', asked: 'question asked', left: 'left', received: 'received by the agent',
+      open: 'open', sealed: 'sealed', retake: 'retake asked', asked: 'question asked', left: 'left', received: 'received by the agent', copied2: 'to paste',
       round: 'round', seal: 'Seal', sealPick: 'Seal {x}', pickFirst: 'Pick one to seal', hold: 'Press and hold to seal', retakeBtn: 'Retake', ask: 'Ask',
       sendRetake: 'Ask for a retake', cancel: 'Cancel', note: 'Note', notes: '{n} notes', note1: '1 note', tuned: '{n} values tuned', tuned1: '1 value tuned',
       say: 'A word for the agent (optional)', sayAsk: 'Your question about this sheet', steer: 'Steer', noting: 'Blue pencil: click where the note goes. Esc to stop.',
       notePh: 'What should change here?', save: 'Pin', remove: 'Remove', you: 'you', agent: 'agent', thread: 'Thread', thesis: 'Interaction thesis',
       vthesis: 'Visual thesis', allowed: 'Allowed patterns', copyTitle: 'Copy this for the agent', copy: 'Copy', copied: 'Copied', copyHelp: 'This page cannot reach the agent by itself. Paste this in the conversation.',
-      help: 'Keys', close: 'Close', theme: 'Theme', waiting: 'waiting for the agent', sealedLine: 'Sealed. The agent goes on from here.',
+      help: 'Keys', close: 'Close', theme: 'Theme', waiting: 'waiting for the agent', sealedLine: 'Sealed. The agent goes on from here.', sealedStatic: 'Sealed. Paste the answer into the conversation.',
       larger: 'Larger', leave: 'Leave without answering', nothing: 'No sheet yet. The agent posts one when it has something to show.',
       platform: 'Drawn in the browser: timing and curve are exact, rendering is an approximation of {p}.', reset: 'Reset',
       newSheet: 'new',
@@ -71,13 +71,13 @@
     fr: {
       cuts: 'Feuilles', listening: "L'agent écoute", busy: "L'agent travaille : il lira ta réponse en revenant",
       offline: 'Room hors ligne, reconnexion', closed: "L'agent a fermé cette room", staticMode: "Page statique : ta réponse se copie pour l'agent",
-      open: 'ouverte', sealed: 'scellée', retake: 'reprise demandée', asked: 'question posée', left: 'laissée', received: "reçue par l'agent",
+      open: 'ouverte', sealed: 'scellée', retake: 'reprise demandée', asked: 'question posée', left: 'laissée', received: "reçue par l'agent", copied2: 'à coller',
       round: 'tour', seal: 'Sceller', sealPick: 'Sceller {x}', pickFirst: 'Choisis pour sceller', hold: 'Maintiens pour sceller', retakeBtn: 'Reprise', ask: 'Demander',
       sendRetake: 'Demander une reprise', cancel: 'Annuler', note: 'Note', notes: '{n} notes', note1: '1 note', tuned: '{n} valeurs réglées', tuned1: '1 valeur réglée',
       say: "Un mot pour l'agent (facultatif)", sayAsk: 'Ta question sur cette feuille', steer: 'Orienter', noting: 'Crayon bleu : clique où va la note. Échap pour arrêter.',
       notePh: 'Que faut-il changer ici ?', save: 'Épingler', remove: 'Retirer', you: 'toi', agent: 'agent', thread: 'Fil', thesis: "Thèse d'interaction",
       vthesis: 'Thèse visuelle', allowed: 'Motifs permis', copyTitle: "À copier pour l'agent", copy: 'Copier', copied: 'Copié', copyHelp: "Cette page ne joint pas l'agent seule. Colle ceci dans la conversation.",
-      help: 'Touches', close: 'Fermer', theme: 'Thème', waiting: "en attente de l'agent", sealedLine: "Scellé. L'agent repart de là.",
+      help: 'Touches', close: 'Fermer', theme: 'Thème', waiting: "en attente de l'agent", sealedLine: "Scellé. L'agent repart de là.", sealedStatic: 'Scellé. Colle la réponse dans la conversation.',
       larger: 'Agrandir', leave: 'Partir sans répondre', nothing: "Pas encore de feuille. L'agent en pose une quand il a de quoi montrer.",
       platform: 'Dessiné dans le navigateur : timing et courbe exacts, rendu approché de {p}.', reset: 'Rétablir',
       newSheet: 'nouvelle',
@@ -189,7 +189,7 @@
     R.sheets.forEach((s, i) => {
       const st = statusOf(s.id)
       const consumed = lastAnswer(s.id) && lastAnswer(s.id).consumed
-      const label = st === 'sealed' ? (consumed ? `${t('sealed')} · ${t('received')}` : t('sealed')) : t(st)
+      const label = st === 'sealed' ? (consumed ? `${t('sealed')} · ${t(R.mode === 'static' ? 'copied2' : 'received')}` : t('sealed')) : t(st)
       list.append(h('button', {
         class: `cut${R.seen[s.id] ? '' : ' fresh'}`, 'aria-current': s.id === R.current ? 'true' : 'false',
         onclick: () => go(s.id),
@@ -312,7 +312,7 @@
     const n = d.notes.length, tn = d.tuned.size
     if (tn) info.append(h('span', { class: 'pencil' }, tn === 1 ? t('tuned1') : t('tuned', { n: tn })), h('button', { class: 'chip', onclick: resetTuned }, t('reset')))
     if (n) info.append(h('span', { class: 'pencil' }, n === 1 ? t('note1') : t('notes', { n })))
-    if (locked) info.append(h('span', null, t('sealedLine')))
+    if (locked) info.append(h('span', null, t(R.mode === 'static' ? 'sealedStatic' : 'sealedLine')))
 
     const msg = h('div', { class: 'msg' })
     if (d.retaking && (STEERS[s.kind] || []).length) {
@@ -648,8 +648,9 @@
     window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (id) go(id) })
     if (R.mode === 'static') {
       R.connected = true
-      applyState(boot)
+      // read the hash before applyState: drawing the newest sheet rewrites it
       const want = decodeURIComponent(location.hash.slice(1))
+      applyState(boot)
       go(sheetById(want) ? want : (R.sheets[0] || {}).id, { force: true })
     } else {
       const want = decodeURIComponent(location.hash.slice(1))

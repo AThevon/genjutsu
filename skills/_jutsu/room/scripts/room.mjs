@@ -409,7 +409,8 @@ async function cmdShot(argv) {
   const res = await shoot({ root, shots: [{ path: '/', w, h, out: resolve(out), full: true, wait: 900 }] })
   rmSync(root, { recursive: true, force: true })
   console.log(JSON.stringify(res, null, 2))
-  return res.some(r => r.error) ? 1 : 0
+  // a sheet that throws or logs an error in the page is a sheet the user cannot read
+  return res.some(r => r.error || (r.exceptions || []).length || (r.consoleErrors || []).length) ? 1 : 0
 }
 
 // ---------------------------------------------------------------- the server
