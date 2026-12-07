@@ -37,7 +37,8 @@ comes back to the agent as numbers, with the value they replaced.
   under it.
 - **Safe by construction.** The room binds the loopback only unless you say otherwise, puts a
   random token in every URL, refuses any other Host, takes sheets only from the command line
-  (the page cannot post one), sanitizes every mockup, and runs under a strict CSP. Nothing leaves
+  (the page cannot post one), keeps its key in a folder only you can open, sanitizes every mockup
+  and keeps it inside its own box, and runs under a strict CSP. Nothing leaves
   the machine but the Google Fonts request an identity sheet makes when it names one.
 - **A static page** for hosts where a server cannot reach your browser (claude.ai, Cowork, a
   remote sandbox): the same sheets in one self-contained file, shown as an artifact; sealing it

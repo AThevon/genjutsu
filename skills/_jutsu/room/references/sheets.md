@@ -29,8 +29,10 @@ file to the page; the static page embeds it. Never a URL to the user's productio
 
 **HTML fields** (`stage.html`, `sample`, `viewport`, `visual`, `before`, `after`, a component's
 `html`) are drawn sanitized: no script, no event handler, no `javascript:` URL, no external
-stylesheet. `css` goes with them, scoped to their frame. Write them as the thesis would render,
-with the project's real copy when you have it; a mockup is a proposal, never the build.
+stylesheet, no `<style>` element. Styles go in `css`, which goes with them, scoped to their frame,
+and may not contain `<`. A fixed or absolute element stays inside its frame. Write them as the
+thesis would render, with the project's real copy when you have it; a mockup is a proposal,
+never the build.
 
 ## motion and variants
 
