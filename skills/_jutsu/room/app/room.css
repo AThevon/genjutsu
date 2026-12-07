@@ -235,7 +235,7 @@ html.room[data-theme="dark"] .stamp{mix-blend-mode:normal}
 .option-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:14px 16px 12px;text-align:left;width:100%}
 .option-head:hover{background:var(--wash)}
 .letter{position:relative;width:34px;height:34px;display:grid;place-items:center;font-family:var(--mono);font-size:15px}
-.letter svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);overflow:visible;pointer-events:none}
+.letter svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);max-width:none;overflow:visible;pointer-events:none}
 .letter svg path{fill:none;stroke:var(--red);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:140;stroke-dashoffset:140}
 .option.picked .letter svg path{stroke-dashoffset:0;transition:stroke-dashoffset 360ms cubic-bezier(.4,0,.2,1)}
 .option.picked{border-color:var(--red);box-shadow:0 0 0 1px var(--red),var(--lift-hi)}
