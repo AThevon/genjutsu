@@ -133,10 +133,23 @@
           h('div', { class: 'sec tech' }, h('h2', null, ctx.lang === 'fr' ? 'timeline' : 'timeline', h('span', { class: 'aside muted' }, ctx.lang === 'fr' ? 'tire une barre rouge pour régler, clique pour te placer' : 'drag a red bar to tune it, click anywhere to scrub')), v.dope),
           h('div', { class: 'sec tech' }, h('h2', null, ctx.lang === 'fr' ? 'les valeurs' : 'the numbers'), v.numbers))
       }
-      // pointing at a take replays its entrance, that take alone: the simplest way to see it again
-      ;(multi ? v.el : stage).addEventListener('pointerenter', () => replay(v))
+      // Pointing at a take replays its entrance, that take alone. Only a real mouse movement counts
+      // (a scroll that slides a card under a still pointer does not), the pointer has to rest a
+      // moment, and a brush out of the card and back does not replay it twice.
+      const zone = multi ? v.el : stage
+      zone.addEventListener('pointermove', e => {
+        if (e.pointerType === 'touch' || (!e.movementX && !e.movementY)) return
+        clearTimeout(v.leaveT)
+        if (v.played || v.armed || v.solo != null) return
+        v.armed = setTimeout(() => { v.armed = 0; v.played = true; replay(v) }, 140)
+      })
+      zone.addEventListener('pointerleave', () => {
+        clearTimeout(v.armed); v.armed = 0
+        clearTimeout(v.leaveT); v.leaveT = setTimeout(() => { v.played = false }, 300)
+      })
+      zone.addEventListener('pointerup', e => { if (e.pointerType === 'touch') replay(v, true) })
       // pointer: a hover or press track answers the real pointer when the clock is still
-      stage.addEventListener('pointerenter', () => { v.pointer = 'hover'; kick() })
+      stage.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') endIntro(); v.pointer = 'hover'; kick() })
       stage.addEventListener('pointerleave', () => { v.pointer = false; kick() })
       stage.addEventListener('pointerdown', () => { if (v.eff.some(e => e.trigger === 'press')) { v.pointer = 'press'; kick() } })
       stage.addEventListener('pointerup', () => { if (v.pointer === 'press') { v.pointer = 'hover'; kick() } })
@@ -517,16 +530,18 @@
         if (S.T >= S.total) {
           S.T = S.total
           if (S.loop) { S.loopWait += dt; if (S.loopWait > 650) { S.loopWait = 0; S.T = 0 } }
-          else { S.playing = false; syncPlay() }
+          else { S.playing = false; S.intro = false; syncPlay(); if (hasExit()) { S.T = restT(); views.forEach(v => { v.hoverT = 0 }) } }
         }
-        again = S.playing
+        // a pointer already on a stage when the clock stops takes over at once
+        again = S.playing || views.some(v => v.pointer)
         apply()
       } else {
         // a take replaying on its own clock, after the pointer came onto it
         views.forEach(v => {
           if (v.solo == null) return
           v.solo += dt * S.speed
-          if (v.solo >= v.soloEnd) { v.solo = null; applyView(v, v.soloEnd) } else { applyView(v, v.solo); again = true }
+          if (v.solo >= v.soloEnd) { v.solo = null; applyView(v, v.soloEnd); v.hoverT = 0; if (v.pointer) again = true }
+          else { applyView(v, v.solo); again = true }
         })
         // the real pointer drives hover and press tracks while the clock is still
         views.forEach(v => {
@@ -545,10 +560,21 @@
       if (again) kick()
     }
     function kick() { if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(tick) } }
+    // the state a take rests in: entered, before any hover, press or exit
+    function restT() { return Math.max(0, ...views.flatMap(v => v.schedule.segs.filter(s => s.trigger === 'enter').map(s => s.at + s.len))) }
+    function hasExit() { return views.some(v => v.schedule.segs.some(s => s.trigger === 'exit')) }
     function stopSolo() { views.forEach(v => { v.solo = null }) }
-    function play() { stopSolo(); if (S.T >= S.total) S.T = 0; S.playing = true; S.loopWait = 0; syncPlay(); kick() }
+    // The opening play is a courtesy: the moment the user points at something, it steps aside and
+    // every take rests entered, so the pointer is never ignored while it runs.
+    function endIntro() {
+      if (!S.intro || !S.playing) return
+      S.intro = false; S.playing = false; syncPlay()
+      S.T = restT(); views.forEach(v => { v.hoverT = 0 }); apply()
+    }
+    function play() { S.intro = false; stopSolo(); if (S.T >= S.total) S.T = 0; S.playing = true; S.loopWait = 0; syncPlay(); kick() }
     // the entrance of one take, again; a take with no entrance answers the pointer as before
     function replay(v, again) {
+      endIntro()
       if (S.playing || prefersReduced || (v.solo != null && !again)) return
       const enter = v.schedule.segs.filter(s => s.trigger === 'enter')
       // where hovering is the thing shown, the pointer tries the hover; the entrance replays from the button
@@ -618,7 +644,8 @@
       views.forEach(v => drawDope(v))
       apply()
       onPick(ctx.picked())
-      if (!prefersReduced && !ctx.locked()) setTimeout(play, 450)
+      // a confirmed sheet plays too: confirming locks the values, not the view
+      if (prefersReduced) { S.T = restT(); apply() } else S.autoT = setTimeout(() => { play(); S.intro = true }, 450)
     })
 
     function onPick(ids) { views.forEach(v => v.el.classList.toggle('picked', ids.includes(v.o.id))) }
@@ -640,7 +667,12 @@
     return {
       el, onKey, onPick,
       keys: [['space', fr ? 'jouer, pause' : 'play, pause'], ['s', fr ? 'ralenti' : 'slow motion'], ['← →', fr ? 'une image (à la pause)' : 'one frame (paused)'], ['[  ]', fr ? 'ralentir, accélérer' : 'slower, faster'], ['l', fr ? 'boucle' : 'loop'], ['o', fr ? "pelure d'oignon" : 'onion skin'], ['m', fr ? 'mouvement réduit' : 'reduced motion']].concat(multi ? [['f', fr ? 'feuilleter les prises' : 'flip between takes']] : []),
-      destroy() { if (S.raf) cancelAnimationFrame(S.raf); S.playing = false },
+      destroy() {
+        if (S.raf) cancelAnimationFrame(S.raf)
+        S.raf = 0; S.playing = false
+        clearTimeout(S.autoT)
+        views.forEach(v => { clearTimeout(v.armed); clearTimeout(v.leaveT); v.solo = null })
+      },
     }
   }
 })()

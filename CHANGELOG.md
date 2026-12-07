@@ -7,8 +7,10 @@ All notable changes to this plugin are documented here. Format inspired by [Keep
 genjutsu gets a room of its own. Until now a thesis was shown on a page written for the occasion,
 or in a sentence, and the answer came back as a message. The room is one page per project, open
 in your browser for the whole run, where every proposal lands as a sheet and is answered on the
-sheet: the motion performed on one clock, the takes side by side, notes pinned where they apply,
-and a seal. It reads without knowing a single easing: replay, slow motion, pick. The curves, the
+sheet: the motion performed on one clock, the takes side by side, notes pinned where they apply.
+You pick by clicking a card, the other takes step back, and one click confirms every sheet you
+picked on. It reads without knowing a single easing: point at a take to see it again, slow it
+down, pick. The curves, the
 timeline and the values sit behind one switch, "Technical details", for whoever wants to tune by
 the number; what you tuned comes back to the agent as numbers, with the value they replaced.
 

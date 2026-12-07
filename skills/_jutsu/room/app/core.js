@@ -94,13 +94,13 @@
     en: {
       cuts: 'Sheets', listening: 'The agent is listening', busy: 'The agent is working; it reads your answer when it comes back',
       offline: 'Room offline, reconnecting', closed: 'The agent closed this room', staticMode: 'Static page: your answer is copied for the agent',
-      open: 'open', sealed: 'sealed', retake: 'retake asked', asked: 'question asked', left: 'left', received: 'received by the agent', copied2: 'to paste',
-      round: 'round', seal: 'Seal', sealPick: 'Seal {x}', pickFirst: 'Pick one to seal', hold: 'Press and hold to seal', retakeBtn: 'Retake', ask: 'Ask',
+      open: 'open', sealed: 'confirmed', chosen: '{x} picked', confirmAll: 'Confirm {n} choices', confirmList: 'Confirms: {list}', retake: 'retake asked', asked: 'question asked', left: 'left', received: 'received by the agent', copied2: 'to paste',
+      round: 'round', seal: 'Confirm', sealPick: 'Confirm {x}', pickFirst: 'Pick a card', retakeBtn: 'Retake', ask: 'Ask',
       sendRetake: 'Ask for a retake', cancel: 'Cancel', note: 'Note', notes: '{n} notes', note1: '1 note', tuned: '{n} values tuned', tuned1: '1 value tuned',
       say: 'A word for the agent (optional)', sayAsk: 'Your question about this sheet', steer: 'Steer', noting: 'Blue pencil: click where the note goes. Esc to stop.',
       notePh: 'What should change here?', save: 'Pin', remove: 'Remove', you: 'you', agent: 'agent', thread: 'Thread', thesis: 'Interaction thesis',
       vthesis: 'Visual thesis', allowed: 'Allowed patterns', copyTitle: 'Copy this for the agent', copy: 'Copy', copied: 'Copied', copyHelp: 'This page cannot reach the agent by itself. Paste this in the conversation.',
-      help: 'Keys', close: 'Close', theme: 'Theme', waiting: 'waiting for the agent', sealedLine: 'Sealed. The agent goes on from here.', sealedStatic: 'Sealed. Paste the answer into the conversation.',
+      help: 'Keys', close: 'Close', theme: 'Theme', waiting: 'waiting for the agent', sealedLine: 'Confirmed. The agent goes on from here.', sealedStatic: 'Confirmed. Paste the answer into the conversation.',
       larger: 'Larger', leave: 'Leave without answering', nothing: 'No sheet yet. The agent posts one when it has something to show.',
       platform: 'Drawn in the browser: timing and curve are exact, rendering is an approximation of {p}.', reset: 'Reset',
       newSheet: 'new',
@@ -108,13 +108,13 @@
     fr: {
       cuts: 'Feuilles', listening: "L'agent écoute", busy: "L'agent travaille : il lira ta réponse en revenant",
       offline: 'Room hors ligne, reconnexion', closed: "L'agent a fermé cette room", staticMode: "Page statique : ta réponse se copie pour l'agent",
-      open: 'ouverte', sealed: 'scellée', retake: 'reprise demandée', asked: 'question posée', left: 'laissée', received: "reçue par l'agent", copied2: 'à coller',
-      round: 'tour', seal: 'Sceller', sealPick: 'Sceller {x}', pickFirst: 'Choisis pour sceller', hold: 'Maintiens pour sceller', retakeBtn: 'Reprise', ask: 'Demander',
+      open: 'ouverte', sealed: 'validée', chosen: '{x} choisie', confirmAll: 'Valider les {n} choix', confirmList: 'Valide : {list}', retake: 'reprise demandée', asked: 'question posée', left: 'laissée', received: "reçue par l'agent", copied2: 'à coller',
+      round: 'tour', seal: 'Valider', sealPick: 'Valider {x}', pickFirst: 'Choisis une carte', retakeBtn: 'Reprise', ask: 'Demander',
       sendRetake: 'Demander une reprise', cancel: 'Annuler', note: 'Note', notes: '{n} notes', note1: '1 note', tuned: '{n} valeurs réglées', tuned1: '1 valeur réglée',
       say: "Un mot pour l'agent (facultatif)", sayAsk: 'Ta question sur cette feuille', steer: 'Orienter', noting: 'Crayon bleu : clique où va la note. Échap pour arrêter.',
       notePh: 'Que faut-il changer ici ?', save: 'Épingler', remove: 'Retirer', you: 'toi', agent: 'agent', thread: 'Fil', thesis: "Thèse d'interaction",
       vthesis: 'Thèse visuelle', allowed: 'Motifs permis', copyTitle: "À copier pour l'agent", copy: 'Copier', copied: 'Copié', copyHelp: "Cette page ne joint pas l'agent seule. Colle ceci dans la conversation.",
-      help: 'Touches', close: 'Fermer', theme: 'Thème', waiting: "en attente de l'agent", sealedLine: "Scellé. L'agent repart de là.", sealedStatic: 'Scellé. Colle la réponse dans la conversation.',
+      help: 'Touches', close: 'Fermer', theme: 'Thème', waiting: "en attente de l'agent", sealedLine: "Validé. L'agent repart de là.", sealedStatic: 'Validé. Colle la réponse dans la conversation.',
       larger: 'Agrandir', leave: 'Partir sans répondre', nothing: "Pas encore de feuille. L'agent en pose une quand il a de quoi montrer.",
       platform: 'Dessiné dans le navigateur : timing et courbe exacts, rendu approché de {p}.', reset: 'Rétablir',
       newSheet: 'nouvelle',
@@ -179,6 +179,7 @@
         else d.pick = [id]
         if (R.instance && R.instance.onPick) R.instance.onPick(d.pick)
         renderBar()
+        renderCuts()
       },
       picked: () => d.pick.slice(),
       refreshBar: () => renderBar(),
@@ -235,11 +236,13 @@
     R.sheets.forEach((s, i) => {
       const st = statusOf(s.id)
       const consumed = lastAnswer(s.id) && lastAnswer(s.id).consumed
-      const label = st === 'sealed' ? (consumed ? `${t('sealed')} · ${t(R.mode === 'static' ? 'copied2' : 'received')}` : t('sealed')) : t(st)
+      const pending = st !== 'sealed' && askOf(s) === 'pick' && draft(s.id).pick.length
+      const label = st === 'sealed' ? (consumed ? `${t('sealed')} · ${t(R.mode === 'static' ? 'copied2' : 'received')}` : t('sealed'))
+        : pending ? t('chosen', { x: draft(s.id).pick.map(p => String.fromCharCode(65 + Math.max(0, (s.options || []).findIndex(o => o.id === p)))).join(' + ') }) : t(st)
       list.append(h('button', {
         class: `cut${R.seen[s.id] ? '' : ' fresh'}`, 'aria-current': s.id === R.current ? 'true' : 'false',
         onclick: () => go(s.id),
-      }, h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), h('span', { class: 'ct' }, s.title), h('span', { class: `s ${st}` }, `${s.kind} · ${label}`)))
+      }, h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), h('span', { class: 'ct' }, s.title), h('span', { class: `s ${pending ? 'chosen' : st}` }, `${s.kind} · ${label}`)))
     })
   }
 
@@ -353,7 +356,7 @@
     field.value = d.text
     field.addEventListener('input', () => { d.text = field.value; field.style.height = 'auto'; field.style.height = `${Math.min(120, field.scrollHeight + 3)}px`; askBtn.disabled = !d.text.trim() })
     field.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!sealBtn.disabled) send('seal') }
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!sealBtn.disabled) confirmAll() }
       if (e.key === 'Escape') field.blur()
     })
     els.field = field
@@ -383,11 +386,18 @@
       acts.append(noteBtn, askBtn)
       if (ask !== 'none' && !locked) {
         acts.append(h('button', { class: 'btn small', onclick: () => { d.retaking = true; renderBar(); field.focus() } }, t('retakeBtn')))
-        const needPick = ask === 'pick' && !d.pick.length
-        const label = needPick ? t('pickFirst') : ask === 'pick' ? t('sealPick', { x: d.pick.map(p => letterOf(s, p)).join(' + ') }) : t('seal')
-        sealBtn = h('button', { class: 'btn seal', disabled: needPick, title: t('hold') }, h('span', { class: 'fill' }), h('span', { class: 'label' }, label))
-        holdToSeal(sealBtn)
+        const batch = toConfirm()
+        const onlyThis = batch.length === 1 && batch[0] === s
+        const label = !batch.length ? t('pickFirst') : onlyThis ? (ask === 'pick' ? t('sealPick', { x: d.pick.map(p => letterOf(s, p)).join(' + ') }) : t('seal'))
+          : t('confirmAll', { n: batch.length })
+        sealBtn = h('button', { class: 'btn seal', disabled: !batch.length, title: batch.length > 1 ? t('confirmList', { list: batch.map(x => x.title).join(' · ') }) : null, onclick: () => confirmAll() },
+          h('span', { class: 'label' }, label))
         acts.append(sealBtn)
+      } else if (ask !== 'none' && locked && toConfirm().length) {
+        // this sheet is done, others wait with a pick: confirm them from here too
+        const batch = toConfirm()
+        acts.append(h('button', { class: 'btn seal', title: t('confirmList', { list: batch.map(x => x.title).join(' · ') }), onclick: () => confirmAll() },
+          h('span', { class: 'label' }, batch.length === 1 ? t('sealPick', { x: batch[0].title.length > 26 ? `${batch[0].title.slice(0, 25)}…` : batch[0].title }) : t('confirmAll', { n: batch.length }))))
       }
     }
     bar.append(msg, acts)
@@ -406,23 +416,6 @@
     renderBar()
   }
 
-  // Press and hold: the seal is pressed, not clicked. A keyboard activation seals at once.
-  function holdToSeal(btn) {
-    const HOLD = 380
-    let timer = null
-    const cancel = () => { clearTimeout(timer); timer = null; btn.classList.remove('holding') }
-    btn.style.setProperty('--hold', `${HOLD}ms`)
-    btn.addEventListener('pointerdown', e => {
-      if (btn.disabled || e.button !== 0) return
-      btn.setPointerCapture(e.pointerId)
-      btn.classList.add('holding')
-      timer = setTimeout(() => { timer = null; btn.classList.remove('holding'); send('seal') }, HOLD)
-    })
-    btn.addEventListener('pointerup', cancel)
-    btn.addEventListener('pointercancel', cancel)
-    btn.addEventListener('click', e => { if (e.detail === 0 && !btn.disabled) send('seal') })
-  }
-
   // ----------------------------------------------------------------- sending
 
   function buildAnswer(s, action) {
@@ -438,34 +431,64 @@
     return a
   }
 
+  // What one click confirms: every open sheet with a pick, and the sheet in view when it asks for
+  // an approval. Sheets the user has not decided on are left alone.
+  function toConfirm() {
+    return R.sheets.filter(x => {
+      if (isLocked(x.id) || askOf(x) === 'none' || draft(x.id).retaking) return false
+      return askOf(x) === 'pick' ? draft(x.id).pick.length > 0 : x.id === R.current
+    })
+  }
+  async function confirmAll() {
+    const list = toConfirm()
+    if (!list.length) return
+    const pairs = list.map(x => [x, buildAnswer(x, 'seal')])
+    if (R.mode === 'static') return showCopy(pairs)
+    for (const [x, a] of pairs) {
+      let r
+      try { r = await fetch('api/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a) }) }
+      catch (e) { return showCopy([[x, a]], String(e.message || e)) }
+      if (r.status === 409) { await refresh(); return }
+      if (!r.ok) return showCopy([[x, a]], await r.text())
+      afterSend(x, 'seal', true)
+    }
+    if (list.some(x => x.id === R.current)) stampNow()
+    renderCuts(); renderBar()
+    await refresh()
+  }
+
   async function send(action) {
+    if (action === 'seal') return confirmAll()
     const s = sheetById(R.current)
     if (!s) return
     if (action === 'ask' && !draft(s.id).text.trim()) return
     const a = buildAnswer(s, action)
-    if (R.mode === 'static') return showCopy(s, a)
+    if (R.mode === 'static') return showCopy([[s, a]])
     try {
       const r = await fetch('api/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a) })
       // the agent redrew the sheet meanwhile: show the new round, the answer was not taken
       if (r.status === 409) { await refresh(); return }
       if (!r.ok) throw new Error(await r.text())
     } catch (e) {
-      return showCopy(s, a, String(e.message || e))
+      return showCopy([[s, a]], String(e.message || e))
     }
     afterSend(s, action)
     await refresh()
   }
 
-  function afterSend(s, action) {
+  function afterSend(s, action, quiet) {
     const d = draft(s.id)
     d.text = ''
     if (action === 'retake') { d.retaking = false; d.steer = '' }
     if (action === 'seal') {
       R.status[s.id] = 'sealed'
-      renderSheet()
-      const st = els.sheet.querySelector('.stamp')
-      if (st) st.classList.add('press')
+      if (!quiet && s.id === R.current) stampNow()
     }
+  }
+  function stampNow() {
+    renderSheet()
+    const st = els.sheet.querySelector('.stamp')
+    if (st) st.classList.add('press')
   }
 
   function answerText(s, a) {
@@ -479,8 +502,8 @@
     return lines.join('\n')
   }
 
-  function showCopy(s, a, error) {
-    const text = answerText(s, a)
+  function showCopy(pairs, error) {
+    const text = pairs.map(([s, a]) => answerText(s, a)).join('\n\n')
     const box = h('textarea', { class: 'field copy-box', readonly: true })
     box.value = text
     const btn = h('button', { class: 'btn act', onclick: async () => {
@@ -488,9 +511,12 @@
     } }, t('copy'))
     overlay(h('div', { class: 'panel' }, h('h2', null, t('copyTitle')), h('p', { class: 'muted' }, error ? `${error}. ${t('copyHelp')}` : t('copyHelp')), box, btn))
     box.focus(); box.select()
-    if (a.action === 'seal') { R.status[s.id] = 'sealed'; (R.answers[s.id] ||= []).push({ ...a, at: new Date().toISOString(), consumed: true }) }
-    afterSend(s, a.action)
-    renderChrome(); renderBar()
+    for (const [s, a] of pairs) {
+      if (a.action === 'seal') (R.answers[s.id] ||= []).push({ ...a, at: new Date().toISOString(), consumed: true })
+      afterSend(s, a.action, true)
+    }
+    if (pairs.some(([s, a]) => a.action === 'seal' && s.id === R.current)) stampNow()
+    renderChrome(); renderCuts(); renderBar()
   }
 
   // ----------------------------------------------------------------- overlays, help, theme
@@ -513,7 +539,7 @@
       ...extra,
       ['1 - 8', lang === 'fr' ? 'choisir une option' : 'pick an option'],
       ['n', lang === 'fr' ? 'crayon bleu : épingler une note' : 'blue pencil: pin a note'],
-      ['Ctrl / ⌘ + Enter', lang === 'fr' ? 'sceller' : 'seal'],
+      ['Ctrl / ⌘ + Enter', lang === 'fr' ? 'valider (toutes les feuilles choisies)' : 'confirm (every sheet with a pick)'],
       ['j  k', lang === 'fr' ? 'feuille suivante, précédente' : 'next, previous sheet'],
       ['d', lang === 'fr' ? 'détails techniques : courbes, timeline, valeurs' : 'technical details: curves, timeline, values'],
       ['t', lang === 'fr' ? 'thème clair ou sombre' : 'light or dark'],
@@ -630,7 +656,7 @@
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)
     if (e.key === 'Escape') { if (els.overlay) return closeOverlay(); if (R.noting) return noting(false) }
     if (typing || e.altKey) return
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); const b = els.bar.querySelector('.seal'); if (b && !b.disabled) send('seal'); return }
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); const b = els.bar.querySelector('.seal'); if (b && !b.disabled) confirmAll(); return }
     if (e.metaKey || e.ctrlKey) return
     if (els.overlay && e.key !== '?') return
     if (R.instance && R.instance.onKey && R.instance.onKey(e)) { e.preventDefault(); return }

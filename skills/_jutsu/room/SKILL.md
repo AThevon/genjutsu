@@ -27,8 +27,10 @@ What a sentence in a chat cannot do, the room does:
   page from the values you sent, and said in words (easy to read, too faint for text).
 - **Notes are pinned where they apply** (the blue pencil, `n`): the answer says on what, on which
   option, at which point.
-- **The choice is sealed.** Press and hold, or Ctrl or Cmd and Enter. The page shows when you have
-  received it.
+- **The choice is confirmed.** The user picks by clicking a card, sheet after sheet, and one click
+  on Confirm (or Ctrl or Cmd and Enter) seals every sheet with a pick at once: you may receive
+  several answers in a row, one per sheet, each through its own `wait`. The page shows when you
+  have received each.
 
 It runs on Node 18 or later with no dependency: `scripts/room.mjs` serves the page on the loopback
 with a random token in every URL, and nothing of the project leaves the machine except the
@@ -158,7 +160,8 @@ Show it the way the host shows a page: as an artifact (claude.ai, Cowork, or Cla
 artifact tool; the file is the artifact's HTML), else open it in a browser the session can drive,
 else give the user its path. Everything plays and can be tuned; when the user seals, retakes or
 asks, the page gives them a block to paste into the conversation, a short summary then the answer
-as one JSON line. Read that line as you would read `wait`'s output. Without Node there is no
+as one JSON line, one such block per sheet confirmed together. Read each line as you would read
+`wait`'s output. Without Node there is no
 static page either: write the page by hand as the preview gate describes, or go inline.
 
 ## Seeing your own sheet
