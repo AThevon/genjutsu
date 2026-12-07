@@ -195,6 +195,14 @@
     els.where = h('div', { class: 'where' })
     els.cutsList = h('nav', { class: 'cuts', 'aria-label': 'sheets' })
     els.main = h('main', { class: 'main', tabindex: '-1' })
+    // a click anywhere on an option card picks it; its own controls keep their job
+    els.main.addEventListener('click', e => {
+      const card = e.target.closest('section.option[data-option]')
+      if (!card || R.noting || e.target.closest('button, a, input, select, textarea, summary, label, .curve, .dope, .scrub')) return
+      if (String(getSelection && getSelection()) !== '') return
+      const s = sheetById(R.current)
+      if (s && Array.isArray(s.options) && s.options.length > 1) makeCtx(s).pick(card.getAttribute('data-option'))
+    })
     els.bar = h('div', { class: 'bar' })
     const top = h('header', { class: 'top' },
       h('div', { class: 'brand' }, h('div', { class: 'pegs', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),

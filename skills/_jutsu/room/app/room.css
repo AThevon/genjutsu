@@ -232,6 +232,9 @@ html.room[data-theme="dark"] .stamp{mix-blend-mode:normal}
 .option{background:var(--white);border:var(--hair);border-radius:var(--r-lg);box-shadow:var(--lift);display:flex;flex-direction:column;min-width:0;overflow:hidden;
   transition:border-color var(--d-ui) var(--e-out),box-shadow var(--d-ui) var(--e-out)}
 .option:hover{box-shadow:var(--lift-hi)}
+.option{cursor:pointer}
+.option .frame iframe{pointer-events:none}
+.option-head:focus-visible{outline-offset:-3px;border-radius:var(--r-lg) var(--r-lg) 0 0}
 .option-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:14px 16px 12px;text-align:left;width:100%}
 .option-head:hover{background:var(--wash)}
 .letter{position:relative;width:34px;height:34px;display:grid;place-items:center;font-family:var(--mono);font-size:15px}
