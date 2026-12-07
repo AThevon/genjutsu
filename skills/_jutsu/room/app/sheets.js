@@ -328,8 +328,7 @@
       const row = h('div', { class: `choiceopt other${s.multi ? '' : ' radio'}`, role: s.multi ? 'checkbox' : 'radio', tabindex: '-1', 'aria-checked': 'false', 'data-option': '_other', 'data-note': 'something else',
         onclick: e => { if (e.target !== field) { pickIt(); field.focus() } } },
         h('span', { class: 'mk' }), h('span', { class: 'lb' }, h('span', { class: 'mono muted', style: { fontSize: '11px', marginRight: '8px' } }, String(s.options.length + 1)), fr ? 'Autre chose' : 'Something else'),
-        h('span'), h('span', { class: 'dt' }, fr ? 'Aucune ne convient : dis-le avec tes mots.' : 'None of these fits: say it in your own words.'),
-        h('span', { class: 'vis' }, field))
+        h('span'), h('span', { class: 'vis' }, field))
       el.append(row)
     }
     const onPick = ids => el.querySelectorAll('[data-option]').forEach(n => n.setAttribute('aria-checked', String(ids.includes(n.getAttribute('data-option')))))
