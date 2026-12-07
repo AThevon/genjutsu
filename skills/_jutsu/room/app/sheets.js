@@ -74,7 +74,7 @@
     const widths = { desktop: content.width || 1280, mobile: 390 }
     let dev = 'desktop'
     const fonts = (opts.fonts || []).filter(f => f && f.source === 'google').map(f => {
-      const w = [].concat(f.weights || f.weight || [400, 700]).join(';')
+      const w = [].concat(f.weights || f.weight || [400, 700]).map(Number).filter(Boolean).sort((a, b) => a - b).join(';')
       return `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(f.family).replace(/%20/g, '+')}:wght@${w}&display=swap">`
     }).join('')
     const doc = `<!doctype html><html><head><meta charset="utf-8">${fonts}<style>html,body{margin:0}${cssClean(content.css)}</style></head><body>${sanitize(content.html)}</body></html>`
@@ -203,7 +203,7 @@
     const tk = s.tokens || {}
     const el = h('div', { class: 'tokens' })
     const themes = s.themes && Object.keys(s.themes).length ? s.themes : { '': {} }
-    const varsCSS = vars => Object.entries(vars || {}).map(([k, v]) => `${k.startsWith('--') ? k : `--${k}`}:${v}`).join(';')
+    const varsCSS = vars => Object.entries(vars || {}).map(([k, v]) => R.cssVar(k, v)).filter(Boolean).join(';')
     const ground = (tk.color || []).find(c => GROUNDISH.test(`${c.role || ''} ${c.name}`))
 
     if (tk.color) {
@@ -255,7 +255,7 @@
           states.forEach(stn => {
             const host = h('div', { class: 'host' })
             const root = host.attachShadow({ mode: 'open' })
-            root.innerHTML = `<style>:host{all:initial;${varsCSS(s.themes ? vars : {})};display:block;font:500 14px/1.4 system-ui,sans-serif}${cssClean(s.css)}${cssClean(c.css)}</style><div class="room-cell" data-state="${stn}">${sanitize(c.html)}</div>`
+            R.fillShadow(root, `:host{all:initial;${varsCSS(s.themes ? vars : {})};display:block;font:500 14px/1.4 system-ui,sans-serif}${cssClean(s.css)}${cssClean(c.css)}`, c.html, 'room-cell', { 'data-state': stn })
             const first = root.querySelector('.room-cell > *')
             if (first) {
               first.setAttribute('data-state', stn)

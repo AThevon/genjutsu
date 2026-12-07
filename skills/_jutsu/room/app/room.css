@@ -227,7 +227,7 @@ html.room[data-theme="dark"] .stamp{mix-blend-mode:normal}
 .option.picked .pk{visibility:visible}
 .option-body{padding:12px;display:grid;gap:12px;flex:1;align-content:start}
 
-.stage{position:relative;height:var(--h,260px);background:var(--white);border:var(--hair);overflow:hidden}
+.stage{position:relative;height:var(--h,260px);background:var(--white);border:var(--hair);overflow:hidden;contain:layout paint;isolation:isolate}
 .stage .host{position:absolute;inset:0}
 .stage .lbl{position:absolute;left:8px;bottom:6px;font-family:var(--sans);font-size:12px;color:var(--soft);z-index:3;pointer-events:none}
 .stage .scrub{position:absolute;left:8px;right:8px;top:6px;z-index:3;display:none;align-items:center;gap:8px;font-family:var(--sans);font-size:12px;color:var(--soft)}
@@ -426,3 +426,6 @@ html.room[data-theme="dark"] .stamp{mix-blend-mode:normal}
   html.room *{transition-duration:1ms !important}
   .stamp.press{animation:none}
 }
+
+/* agent markup stays in its box: a fixed or absolute element inside cannot cover the room's controls */
+.states .host,.cells{contain:layout paint;isolation:isolate}

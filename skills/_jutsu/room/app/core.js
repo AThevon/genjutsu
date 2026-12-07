@@ -31,21 +31,58 @@
     return el
   }
 
-  // Agent-written markup goes into the page through here: no script, no handler, no frame,
-  // no javascript: URL. The page's own policy blocks them too; this is the second lock.
-  function sanitize(html) {
+  // Agent-written markup goes into the page through here: no script, no handler, no frame, no
+  // style element, no javascript: URL. The page's own policy blocks scripts too; this is the
+  // second lock. The cleaned tree is moved into the page as nodes, never serialized and parsed
+  // again, so nothing can change meaning on the way.
+  const DROP = 'script,iframe,object,embed,frame,frameset,base,meta,link,form,noscript,template,style,foreignObject,portal'
+  const URL_ATTRS = ['href', 'src', 'xlink:href', 'action', 'poster', 'srcset', 'formaction', 'background', 'ping']
+  function cleanTree(html) {
     const doc = new DOMParser().parseFromString(`<body>${html || ''}</body>`, 'text/html')
-    doc.querySelectorAll('script,iframe,object,embed,frame,frameset,base,meta,link,form,noscript,template').forEach(n => n.remove())
+    doc.querySelectorAll(DROP).forEach(n => n.remove())
     doc.body.querySelectorAll('*').forEach(el => {
       for (const a of Array.from(el.attributes)) {
-        const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase()
-        if (n.startsWith('on') || n === 'srcdoc' || n === 'formaction') el.removeAttribute(a.name)
-        else if (['href', 'src', 'xlink:href', 'action', 'poster', 'srcset'].includes(n) && /^(javascript|vbscript):/.test(v)) el.removeAttribute(a.name)
+        const n = a.name.toLowerCase()
+        // browsers ignore controls and whitespace inside a scheme: "java&#9;script:" still runs
+        const v = a.value.replace(/[\u0000-\u0020\u007f-\u009f]/g, '').toLowerCase()
+        if (n.startsWith('on') || n === 'srcdoc' || n === 'formaction' || n === 'is') el.removeAttribute(a.name)
+        else if (URL_ATTRS.includes(n) && /(^|,)(javascript|vbscript|data:text\/html|data:image\/svg)/.test(v)) el.removeAttribute(a.name)
       }
     })
-    return doc.body.innerHTML
+    return doc.body
   }
-  function cssClean(css) { return String(css || '').replace(/<\/?style/gi, '').replace(/@import[^;]*;?/gi, '').replace(/expression\s*\(/gi, '(') }
+  // as a string, only for a sandboxed iframe's srcdoc, where nothing can run anyway
+  function sanitize(html) { return cleanTree(html).innerHTML }
+  // as nodes, for the page and its shadow roots
+  function sanitizeNodes(html) {
+    const frag = document.createDocumentFragment()
+    for (const n of Array.from(cleanTree(html).childNodes)) frag.append(document.importNode(n, true))
+    return frag
+  }
+  // CSS text never leaves its style element: "<" cannot be written at all, so neither can
+  // "</style>"; @import and expression() are dropped.
+  function cssClean(css) {
+    return String(css || '').replace(/</g, '\\3c ').replace(/@import[^;]*;?/gi, '').replace(/expression\s*\(/gi, '(').replace(/behavior\s*:/gi, 'x-behavior:')
+  }
+  // A shadow root filled with a style element (by textContent) and sanitized markup.
+  function fillShadow(root, css, html, wrapClass, attrs) {
+    root.replaceChildren()
+    const st = document.createElement('style')
+    st.textContent = css
+    const wrap = document.createElement('div')
+    wrap.className = wrapClass
+    for (const [k, v] of Object.entries(attrs || {})) wrap.setAttribute(k, String(v))
+    if (html instanceof Node) wrap.append(html)
+    else wrap.append(sanitizeNodes(html))
+    root.append(st, wrap)
+    return wrap
+  }
+  // A custom property, name and value, safe to write into a declaration.
+  function cssVar(k, v) {
+    const name = String(k).startsWith('--') ? String(k) : `--${k}`
+    if (!/^--[A-Za-z0-9_-]{1,64}$/.test(name)) return ''
+    return `${name}:${String(v).replace(/[<>{};\\]/g, '').slice(0, 300)}`
+  }
 
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
@@ -93,7 +130,7 @@
   // ----------------------------------------------------------------- state
 
   const R = window.Room = {
-    h, svg, sanitize, cssClean, esc, clamp, round, t, kinds: {},
+    h, svg, sanitize, sanitizeNodes, fillShadow, cssVar, cssClean, esc, clamp, round, t, kinds: {},
     sheets: [], status: {}, answers: {}, replies: {}, listening: {}, mode: 'live', project: '',
     current: null, drafts: {}, seen: {}, connected: false, closed: false, instance: null,
   }

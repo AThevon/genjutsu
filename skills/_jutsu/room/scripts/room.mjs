@@ -35,8 +35,9 @@
 
 import { spawn, execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync, mkdtempSync, realpathSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync, lstatSync, chmodSync, mkdtempSync, realpathSync } from 'node:fs'
 import http from 'node:http'
+import net from 'node:net'
 import { tmpdir, hostname } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -95,8 +96,19 @@ function projectRoot(argv) {
   const p = resolve(option(argv, '--project', process.cwd()))
   try { return realpathSync(p) } catch { return p }
 }
+// The rooms of this user live in a folder only this user can open: the token in room.json
+// is the key to the room, and on a shared machine /tmp is everyone's.
+function privateDir(dir) {
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  const st = lstatSync(dir)
+  if (st.isSymbolicLink() || !st.isDirectory()) throw new Error(`${dir} is not a plain folder`)
+  if (typeof process.getuid === 'function' && st.uid !== process.getuid()) throw new Error(`${dir} belongs to another user`)
+  if ((st.mode & 0o077) !== 0) chmodSync(dir, 0o700)
+  return dir
+}
 function roomDir(project) {
-  const base = process.env.GENJUTSU_ROOM_DIR || join(tmpdir(), 'genjutsu-room')
+  const uid = typeof process.getuid === 'function' ? process.getuid() : 'user'
+  const base = process.env.GENJUTSU_ROOM_DIR || join(tmpdir(), `genjutsu-room-${uid}`)
   const id = createHash('sha256').update(project).digest('hex').slice(0, 12)
   return join(base, `${basename(project).replace(/[^\w.-]+/g, '-').slice(0, 40) || 'project'}-${id}`)
 }
@@ -104,8 +116,8 @@ function readJSON(file, fallback = null) {
   try { return JSON.parse(readFileSync(file, 'utf8')) } catch { return fallback }
 }
 function writeJSON(file, value) {
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, JSON.stringify(value, null, 2))
+  mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
+  writeFileSync(file, JSON.stringify(value, null, 2), { mode: 0o600 })
 }
 
 // ---------------------------------------------------------------- the client side of the CLI
@@ -148,7 +160,25 @@ async function liveRoom(dir) {
 async function ensureRoom(dir, project, argv) {
   let info = await liveRoom(dir)
   if (info) return { info, started: false }
-  mkdirSync(dir, { recursive: true })
+  const base = dirname(dir)
+  privateDir(base)
+  privateDir(dir)
+  // Two opens at once start one room: the second waits for the first one's.
+  const lock = join(dir, 'start.lock')
+  for (let i = 0; ; i++) {
+    try { mkdirSync(lock); break } catch {
+      try { if (Date.now() - statSync(lock).mtimeMs > 10000) { rmSync(lock, { recursive: true, force: true }); continue } } catch {}
+      if (i > 120) break
+      await sleep(50)
+      info = await liveRoom(dir)
+      if (info) return { info, started: false }
+    }
+  }
+  try { return await startRoom(dir, project, argv) } finally { rmSync(lock, { recursive: true, force: true }) }
+}
+async function startRoom(dir, project, argv) {
+  let info = await liveRoom(dir)
+  if (info) return { info, started: false }
   rmSync(join(dir, 'room.json'), { force: true })
   const args = [fileURLToPath(import.meta.url), 'serve', '--dir', dir, '--project', project]
   const port = option(argv, '--port', process.env.GENJUTSU_ROOM_PORT)
@@ -345,7 +375,8 @@ function inlineFiles(sheet, files) {
     if (Array.isArray(node)) return node.forEach(walk)
     if (!node || typeof node !== 'object') return
     for (const [k, v] of Object.entries(node)) {
-      if (typeof v === 'string' && v.startsWith('file:')) node[k] = dataURI(files[Number(v.slice(5))])
+      const n = typeof v === 'string' && /^file:\d+$/.test(v) ? Number(v.slice(5)) : -1
+      if ((k === 'image' || k === 'video') && n >= 0 && files[n]) node[k] = dataURI(files[n])
       else walk(v)
     }
   }
@@ -369,11 +400,12 @@ export function renderStatic(sheets, { title = 'genjutsu room', project = '' } =
   const hashes = scripts.map(s => `'sha256-${createHash('sha256').update(s).digest('base64')}'`).join(' ')
   const csp = `default-src 'none'; script-src ${hashes}; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src data: blob: https:; media-src data: blob: https:; frame-src 'self' about: data:; connect-src 'none'`
   const shell = readFileSync(join(APP, 'index.html'), 'utf8')
+  // function replacers: a "$&" or "$'" in a sheet must stay text, not become a pattern
   return shell
-    .replace('<!--csp-->', `<meta http-equiv="Content-Security-Policy" content="${csp}">`)
-    .replace('<!--title-->', escapeHTML(title))
-    .replace('<!--styles-->', `<style>\n${css}\n</style>`)
-    .replace('<!--scripts-->', scripts.map(s => `<script>${s}</script>`).join('\n'))
+    .replace('<!--csp-->', () => `<meta http-equiv="Content-Security-Policy" content="${csp}">`)
+    .replace('<!--title-->', () => escapeHTML(title))
+    .replace('<!--styles-->', () => `<style>\n${css}\n</style>`)
+    .replace('<!--scripts-->', () => scripts.map(s => `<script>${s}</script>`).join('\n'))
 }
 function escapeHTML(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]) }
 
@@ -423,6 +455,16 @@ function serve(argv) {
   const prev = readJSON(join(dir, 'state.json'), null)
   const token = prev && prev.token ? prev.token : randomBytes(16).toString('hex')
   const loopback = /^(127\.|::1$|localhost$)/.test(host)
+  // The names this room answers to. On the loopback, loopback names only. Bound elsewhere (a
+  // tailnet), also the address, the machine's name and the one GENJUTSU_ROOM_URL gives.
+  const allowedHosts = new Set(['127.0.0.1', 'localhost', '::1'])
+  if (!loopback) {
+    allowedHosts.add(host.toLowerCase())
+    const hn = hostname().toLowerCase()
+    allowedHosts.add(hn); allowedHosts.add(hn.split('.')[0])
+    try { if (process.env.GENJUTSU_ROOM_URL) allowedHosts.add(new URL(process.env.GENJUTSU_ROOM_URL).hostname.replace(/^\[|\]$/g, '').toLowerCase()) } catch {}
+    for (const extra of String(process.env.GENJUTSU_ROOM_HOSTS || '').split(',')) if (extra.trim()) allowedHosts.add(extra.trim().toLowerCase())
+  }
 
   // Everything the page shows, persisted so a restarted room picks up where it was.
   const state = prev && prev.v === VERSION ? prev : { v: VERSION, token, project, sheets: [], files: {}, status: {}, answers: {}, replies: {}, seq: 0 }
@@ -452,7 +494,8 @@ function serve(argv) {
     const set = waiters.get(id)
     if (!queue.length || !set || !set.size) return
     const answer = queue[0]
-    const w = set.values().next().value
+    // the newest wait gets it: an older one may belong to a run that moved on
+    const w = [...set].pop()
     set.delete(w)
     clearTimeout(w.timer)
     answer.consumed = new Date().toISOString()
@@ -468,13 +511,26 @@ function serve(argv) {
   }
 
   const server = http.createServer((req, res) => {
+    try { handle(req, res) } catch (e) {
+      try { if (!res.headersSent) res.writeHead(500); res.end() } catch {}
+    }
+  })
+  // A request the room cannot read is refused; it never takes the room down.
+  server.on('clientError', (e, socket) => { try { socket.end('HTTP/1.1 400 Bad Request\r\n\r\n') } catch {} })
+  server.headersTimeout = 15000
+  server.requestTimeout = 30000
+  process.on('uncaughtException', () => {})
+  process.on('unhandledRejection', () => {})
+
+  function handle(req, res) {
     lastSeen = Date.now()
-    const url = new URL(req.url, 'http://room.local')
+    let url
+    try { url = new URL(req.url, 'http://room.local') } catch { res.writeHead(400); return res.end() }
     // A loopback room answers only to loopback names: a page elsewhere cannot rebind a
     // hostname of its own onto this port and read the room.
-    if (loopback) {
-      const h = String(req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '')
-      if (!['127.0.0.1', 'localhost', '::1'].includes(h)) { res.writeHead(403); return res.end() }
+    {
+      const h = String(req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase()
+      if (!allowedHosts.has(h)) { res.writeHead(403); return res.end() }
     }
     if (url.pathname === '/favicon.ico') { res.writeHead(204); return res.end() }
     const prefix = `/r/${token}`
@@ -496,6 +552,7 @@ function serve(argv) {
     if (req.method === 'GET' && path === '/api/state') return json(200, publicState())
 
     if (req.method === 'GET' && path === '/api/events') {
+      if (clients.size >= 32) return json(429, { error: 'too many pages open' })
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' })
       res.write(`retry: 1500\nevent: hello\ndata: {}\n\n`)
       clients.add(res)
@@ -506,10 +563,13 @@ function serve(argv) {
 
     if (req.method === 'POST' && path === '/api/sheet') {
       if (!fromCLI) return json(403, { error: 'sheets are posted by the CLI' })
-      return body(MAX_SHEET).then(({ sheet, files = [] }) => {
+      return body(MAX_SHEET).then(b => {
+        const sheet = b && b.sheet
+        const files = Array.isArray(b && b.files) ? b.files : []
         const errors = validateSheet(sheet)
         if (errors.length) return json(400, { errors })
-        const paths = files.map(f => f.path).filter(p => typeof p === 'string' && existsSync(p))
+        // the real path, read now: a link swapped later does not change what is served
+        const paths = files.map(f => f && f.path).filter(p => typeof p === 'string' && IMAGE_EXT.has(extname(p).toLowerCase()) && existsSync(p)).map(p => realpathSync(p))
         state.files[sheet.id] = paths
         const i = state.sheets.findIndex(s => s.id === sheet.id)
         sheet.postedAt = new Date().toISOString()
@@ -520,14 +580,17 @@ function serve(argv) {
         persist()
         push('sheet', { id: sheet.id })
         json(200, { id: sheet.id, kind: sheet.kind, count: state.sheets.length, updated: i >= 0, clients: clients.size })
-      }, e => json(400, { error: String(e.message || e) }))
+      }).catch(e => { try { json(400, { error: String(e.message || e) }) } catch {} })
     }
 
     if (req.method === 'POST' && path === '/api/answer') {
       // Same-origin pages only: the room's page sends its own origin.
       const origin = req.headers.origin
-      if (origin && new URL(origin).host !== req.headers.host) return json(403, { error: 'cross-origin' })
+      let sameOrigin = !origin
+      try { sameOrigin = !origin || new URL(origin).host === req.headers.host } catch {}
+      if (!sameOrigin) return json(403, { error: 'cross-origin' })
       return body(MAX_ANSWER).then(a => {
+        if (!a || typeof a !== 'object') return json(400, { error: 'an answer is an object' })
         const id = String(a.sheet || '')
         if (!state.sheets.some(s => s.id === id)) return json(404, { error: 'no such sheet' })
         const answer = cleanAnswer(a)
@@ -535,12 +598,13 @@ function serve(argv) {
         answer.seq = ++state.seq
         answer.at = new Date().toISOString()
         ;(state.answers[id] ||= []).push(answer)
+        if (state.answers[id].length > 200) state.answers[id] = state.answers[id].slice(-200)
         state.status[id] = { seal: 'sealed', retake: 'retake', ask: 'asked', leave: 'left', note: state.status[id] || 'open' }[answer.action] || 'open'
         persist()
         push('state', { answered: id })
         deliver(id)
         json(200, { ok: true, seq: answer.seq, listening: !!listening()[id] })
-      }, e => json(400, { error: String(e.message || e) }))
+      }).catch(e => { try { json(400, { error: String(e.message || e) }) } catch {} })
     }
 
     if (req.method === 'GET' && path === '/api/wait') {
@@ -550,6 +614,9 @@ function serve(argv) {
       const ms = Math.max(1000, Math.min(60000, Number(url.searchParams.get('ms')) || 25000))
       const w = { res, timer: null }
       if (!waiters.has(id)) waiters.set(id, new Set())
+      // a new wait on a sheet releases the older ones, empty-handed (exit 3 on their side)
+      for (const old of waiters.get(id)) { clearTimeout(old.timer); try { old.res.writeHead(204); old.res.end() } catch {} }
+      waiters.get(id).clear()
       waiters.get(id).add(w)
       w.timer = setTimeout(() => {
         waiters.get(id)?.delete(w)
@@ -563,14 +630,15 @@ function serve(argv) {
 
     if (req.method === 'POST' && path === '/api/reply') {
       if (!fromCLI) return json(403, { error: 'cli only' })
-      return body(MAX_ANSWER).then(({ sheet, text }) => {
+      return body(MAX_ANSWER).then(b => {
+        const { sheet, text } = b && typeof b === 'object' ? b : {}
         if (!state.sheets.some(s => s.id === sheet)) return json(404, { error: 'no such sheet' })
         ;(state.replies[sheet] ||= []).push({ text: String(text).slice(0, 8000), at: new Date().toISOString() })
         if (state.status[sheet] === 'asked') state.status[sheet] = 'open'
         persist()
         push('state', { replied: sheet })
         json(200, { ok: true })
-      }, e => json(400, { error: String(e.message || e) }))
+      }).catch(e => { try { json(400, { error: String(e.message || e) }) } catch {} })
     }
 
     if (req.method === 'POST' && path === '/api/close') {
@@ -582,16 +650,30 @@ function serve(argv) {
 
     if (req.method === 'GET' && path.startsWith('/file/')) {
       const [, , sheetId, n] = path.split('/')
-      const p = (state.files[decodeURIComponent(sheetId)] || [])[Number(n)]
-      if (!p || !existsSync(p)) { res.writeHead(404); return res.end() }
-      res.writeHead(200, { 'content-type': TYPES[extname(p).toLowerCase()] || 'application/octet-stream', ...security })
+      let sid = ''
+      try { sid = decodeURIComponent(sheetId || '') } catch { res.writeHead(400); return res.end() }
+      const p = Object.prototype.hasOwnProperty.call(state.files, sid) ? state.files[sid][Number(n)] : null
+      if (!p || !existsSync(p) || !IMAGE_EXT.has(extname(p).toLowerCase())) { res.writeHead(404); return res.end() }
+      const size = statSync(p).size
+      if (size > 200 * 1024 * 1024) { res.writeHead(413); return res.end() }
+      const type = TYPES[extname(p).toLowerCase()] || 'application/octet-stream'
+      // a range, for video players that ask for one (Safari always does)
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ''))
+      if (m && (m[1] || m[2])) {
+        let a = m[1] ? Number(m[1]) : Math.max(0, size - Number(m[2]))
+        let b = m[1] && m[2] ? Math.min(size - 1, Number(m[2])) : size - 1
+        if (a > b || a >= size) { res.writeHead(416, { 'content-range': `bytes */${size}` }); return res.end() }
+        res.writeHead(206, { 'content-type': type, 'content-range': `bytes ${a}-${b}/${size}`, 'accept-ranges': 'bytes', 'content-length': b - a + 1, ...security })
+        return res.end(readFileSync(p).subarray(a, b + 1))
+      }
+      res.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': size, ...security })
       return res.end(readFileSync(p))
     }
 
     if (req.method === 'GET' && (path === '/' || path === '/index.html')) {
       const shell = readFileSync(join(APP, 'index.html'), 'utf8')
         .replace('<!--csp-->', '')
-        .replace('<!--title-->', `genjutsu room · ${escapeHTML(basename(project))}`)
+        .replace('<!--title-->', () => `genjutsu room · ${escapeHTML(basename(project))}`)
         .replace('<!--styles-->', `<link rel="stylesheet" href="app/fonts.css">${APP_STYLES.map(f => `<link rel="stylesheet" href="app/${f}">`).join('')}`)
         .replace('<!--scripts-->', APP_SCRIPTS.map(f => `<script src="app/${f}"></script>`).join(''))
       res.writeHead(200, { 'content-type': TYPES['.html'], ...security })
@@ -610,12 +692,13 @@ function serve(argv) {
       return res.end(readFileSync(p))
     }
     res.writeHead(404); res.end('not found')
-  })
+  }
 
   function shutdown() {
     for (const c of clients) c.end()
     server.close()
-    rmSync(join(dir, 'room.json'), { force: true })
+    const mine = readJSON(join(dir, 'room.json'))
+    if (mine && mine.pid === process.pid) rmSync(join(dir, 'room.json'), { force: true })
     process.exit(0)
   }
   for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, shutdown)
@@ -639,10 +722,11 @@ function cleanAnswer(a) {
   if (a.pick !== undefined) out.pick = Array.isArray(a.pick) ? a.pick.slice(0, 40).map(x => str(x, 200)) : str(a.pick, 200)
   if (a.text !== undefined) out.text = str(a.text, 8000)
   if (a.steer !== undefined) out.steer = str(a.steer, 200)
-  if (Array.isArray(a.tuned)) out.tuned = a.tuned.slice(0, 200).map(t => ({ option: str(t.option, 200), path: str(t.path, 300), label: str(t.label, 300), from: t.from, to: t.to }))
+  const objs = list => list.filter(x => x && typeof x === 'object' && !Array.isArray(x))
+  if (Array.isArray(a.tuned)) out.tuned = objs(a.tuned).slice(0, 200).map(t => ({ option: str(t.option, 200), path: str(t.path, 300), label: str(t.label, 300), from: t.from, to: t.to }))
     .map(t => ({ ...t, from: typeof t.from === 'number' || typeof t.from === 'string' ? t.from : String(t.from), to: typeof t.to === 'number' || typeof t.to === 'string' ? t.to : String(t.to) }))
-  if (Array.isArray(a.notes)) out.notes = a.notes.slice(0, 100).map(n => ({ option: str(n.option, 200), on: str(n.on, 300), x: Number(n.x) || 0, y: Number(n.y) || 0, text: str(n.text, 4000) }))
-  if (a.answers && typeof a.answers === 'object') {
+  if (Array.isArray(a.notes)) out.notes = objs(a.notes).slice(0, 100).map(n => ({ option: str(n.option, 200), on: str(n.on, 300), x: Number(n.x) || 0, y: Number(n.y) || 0, text: str(n.text, 4000) }))
+  if (a.answers && typeof a.answers === 'object' && !Array.isArray(a.answers)) {
     out.answers = {}
     for (const [k, v] of Object.entries(a.answers).slice(0, 100)) out.answers[str(k, 100)] = Array.isArray(v) ? v.slice(0, 40).map(x => str(x, 2000)) : str(v, 4000)
   }
@@ -738,6 +822,32 @@ async function selfTest() {
   check(/rise duration 320 -> 280/.test(a.summary || ''), 'the summary spells the tuned value out')
   check(await capture(() => cmdWait(['wait', 'thesis', '--project', project, '--timeout', '5'])) === 3, 'an answer is handed over once')
 
+  // Malformed requests are refused, and the room is still there after them.
+  const api = `http://127.0.0.1:${info.port}/r/${info.token}`
+  const hostile = [
+    await fetchText(`${api}/api/answer`, { 'content-type': 'application/json' }, 'POST', 'null'),
+    await fetchText(`${api}/api/answer`, { 'content-type': 'application/json' }, 'POST', JSON.stringify({ sheet: 'thesis', action: 'retake', tuned: [null, 3], notes: [null], answers: [] })),
+    await fetchText(`${api}/api/answer`, { 'content-type': 'application/json', origin: 'null' }, 'POST', '{}'),
+    await fetchText(`${api}/api/sheet`, { 'x-room-cli': '1' }, 'POST', JSON.stringify({ sheet: null, files: 'x' })),
+    await fetchText(`${api}/file/%E0%A4%A/0`),
+    await fetchText(`${api}/file/__proto__/0`),
+  ]
+  await new Promise(done => { const sock = net.connect(info.port, '127.0.0.1', () => sock.end('GET //[ HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n')); sock.on('close', done); sock.on('error', done); sock.resume() })
+  check(hostile.every(r => r.status >= 400 || r.status === 200), 'malformed requests get an answer')
+  check((await fetchText(`${api}/api/ping`)).status === 200, 'the room survives malformed requests')
+  await capture(() => cmdWait(['wait', 'thesis', '--project', project, '--timeout', '2']))
+  const mode = statSync(roomDir(realpathSync(project))).mode & 0o777
+  check(mode === 0o700 && (statSync(join(roomDir(realpathSync(project)), 'room.json')).mode & 0o077) === 0, 'the room folder and its key are private to the user')
+
+  // A newer wait on a sheet takes the answer; the older one is released empty-handed.
+  const older = fetchText(`${api}/api/wait?sheet=thesis&ms=20000`, { 'x-room-cli': '1' })
+  await sleep(150)
+  const newer = fetchText(`${api}/api/wait?sheet=thesis&ms=20000`, { 'x-room-cli': '1' })
+  await sleep(150)
+  await fetchText(`${api}/api/answer`, { 'content-type': 'application/json' }, 'POST', JSON.stringify({ sheet: 'thesis', action: 'ask', text: 'why 4px?' }))
+  const [o, n] = await Promise.all([older, newer])
+  check(o.status === 204 && n.status === 200 && /why 4px/.test(n.text), 'the newest wait gets the answer, an older one is released')
+
   check(await capture(() => cmdReply(['reply', 'thesis', 'because', 'it', 'settles', '--project', project])) === 0, 'reply posts on the sheet')
   const st = await fetchText(`http://127.0.0.1:${info.port}/r/${info.token}/api/state`)
   check(JSON.parse(st.text).replies.thesis[0].text === 'because it settles', 'the reply is in the page state')
@@ -747,6 +857,11 @@ async function selfTest() {
   const html = readFileSync(out, 'utf8')
   check(/"mode":"static"/.test(html) && !/src="app\//.test(html), 'the static page is self-contained')
   check(/script-src 'sha256-/.test(html), 'the static page pins its scripts by hash')
+  const dollar = { id: 'price', kind: 'choice', title: 'Price $& and $\' and $$', question: 'Which $1?', options: [{ id: 'a', label: '$&' }, { id: 'b', label: "$'" }] }
+  const page2 = renderStatic([dollar], { title: 'x' })
+  const boot = /<script>(window\.ROOM_BOOT=[\s\S]*?)<\/script>/.exec(page2)
+  const pinned = boot && page2.includes(`'sha256-${createHash('sha256').update(boot[1]).digest('base64')}'`)
+  check(pinned && page2.includes("Price $\\u0026 and $' and $$"), 'a "$" in a sheet stays text in the static page')
 
   await capture(() => cmdClose(['close', '--project', project]))
   await sleep(300)

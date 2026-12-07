@@ -174,11 +174,16 @@ function systemSheet(s, e) {
     }
   }
   if (s.themes !== undefined && !(isObj(s.themes) && Object.values(s.themes).every(isObj))) e.push('themes: {"light": {"--var": "value"}, "dark": {...}}')
+  else if (s.themes) for (const [tn, vars] of Object.entries(s.themes)) for (const [k, v] of Object.entries(vars)) {
+    if (!/^(--)?[A-Za-z0-9_-]{1,64}$/.test(k)) e.push(`themes.${tn}: "${k}" is not a custom property name, e.g. "--bg"`)
+    if (typeof v !== 'string' && !isNum(v)) e.push(`themes.${tn}.${k}: a CSS value`)
+    else if (/[<>{};]/.test(String(v))) e.push(`themes.${tn}.${k}: a value only, without < > { } or ;`)
+  }
   if (s.components !== undefined) {
     if (!Array.isArray(s.components)) e.push('components: an array')
     else s.components.forEach((c, i) => {
       if (!isObj(c) || !isStr(c.name) || !isStr(c.html)) e.push(`components[${i}]: {"name", "html", "css", "states"}`)
-      else if (c.states !== undefined && !(Array.isArray(c.states) && c.states.every(isStr))) e.push(`components[${i}].states: names such as default, hover, focus, active, disabled`)
+      else if (c.states !== undefined && !(Array.isArray(c.states) && c.states.every(x => isStr(x) && /^[A-Za-z][\w-]{0,30}$/.test(x)))) e.push(`components[${i}].states: names such as default, hover, focus, active, disabled`)
     })
   }
 }

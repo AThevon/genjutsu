@@ -143,10 +143,9 @@
 
     function fill(v) {
       const st = v.st
-      const html = st.html ? sanitize(st.html) : PRESETS[st.preset] || PRESETS.card
       const css = PRESET_CSS + (st.css ? cssClean(st.css) : '')
-      v.root.innerHTML = `<style>${css}\n.ghost{pointer-events:none;filter:grayscale(1)}</style><div class="stage-root">${html}</div>`
-      v.main = v.root.querySelector('.stage-root')
+      // presets are the room's own markup; anything else goes through the sanitizer
+      v.main = R.fillShadow(v.root, `${css}\n.ghost{pointer-events:none;filter:grayscale(1)}`, st.html ? st.html : PRESETS[st.preset] || PRESETS.card, 'stage-root')
     }
 
     function targetsIn(v, root, tr) {
@@ -242,7 +241,7 @@
       for (let g = 0; g < ONION; g++) {
         const wrap = document.createElement('div')
         wrap.className = 'stage-root ghostwrap ghost'
-        wrap.innerHTML = v.main.innerHTML
+        for (const n of v.main.childNodes) wrap.append(n.cloneNode(true))
         wrap.style.opacity = String(0.1 + (0.22 * g) / (ONION - 1))
         v.main.before(wrap)
         const store = []
