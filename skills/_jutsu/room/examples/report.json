@@ -1,0 +1,23 @@
+{
+  "id": "report",
+  "kind": "report",
+  "skill": "cast",
+  "title": "Done: the pricing cards",
+  "verdict": "The three pricing cards rise in once, lift 4px on a spring under the pointer, and press for 90ms on click. Reduced motion keeps a 160ms fade and nothing else.",
+  "sections": [
+    { "title": "Files", "items": [
+      { "label": "PricingCard.tsx: the hover and press variants", "file": "src/components/PricingCard.tsx", "line": 12, "status": "info" },
+      { "label": "pricing.module.css: the shadow steps and the reduced-motion block", "file": "src/styles/pricing.module.css", "line": 40, "status": "info" }
+    ] },
+    { "title": "Checks", "items": [
+      { "label": "Only transform and opacity animate", "status": "pass" },
+      { "label": "prefers-reduced-motion honoured", "detail": "Checked by emulating the media query in the browser.", "status": "pass" },
+      { "label": "60fps on a throttled CPU", "detail": "Not measured: no browser in this session.", "status": "unverified" },
+      { "label": "tells: none of the catalogue found", "status": "pass" }
+    ] },
+    { "title": "Assumptions", "items": [
+      "The card component is the one in src/components, also used on /enterprise; both pages get the change."
+    ] }
+  ],
+  "links": [{ "label": "How did it come out? (one minute)", "url": "https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml" }]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "variants",
+  "kind": "variants",
+  "skill": "cast",
+  "title": "How the inbox rows arrive",
+  "thesis": "New rows arrive in reading order, each one settling before the eye reaches the next, so a refresh reads as five messages, not one block.",
+  "allowed": "a stagger of 30 to 60ms, a travel of 16px at most; no scale, no blur.",
+  "question": "Three takes of the same thesis. Play them together, flip between them, pick one.",
+  "stage": { "preset": "list", "label": "the inbox, five rows", "height": 340 },
+  "options": [
+    {
+      "id": "a",
+      "name": "Brisk",
+      "summary": "Short and even: 220ms each, 30ms apart, GSAP power2.out.",
+      "tracks": [
+        {
+          "name": "row in",
+          "trigger": "enter",
+          "target": ".row",
+          "from": { "opacity": 0, "transform": "translateY(8px)" },
+          "to": { "opacity": 1, "transform": "translateY(0)" },
+          "duration": 220,
+          "stagger": 30,
+          "easing": "power2.out",
+          "reduced": { "from": { "opacity": 0 }, "to": { "opacity": 1 }, "duration": 120 }
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "name": "Settle",
+      "summary": "A SwiftUI spring, response 0.42 and damping fraction 0.82: a hint of overshoot, 45ms apart.",
+      "tracks": [
+        {
+          "name": "row in",
+          "trigger": "enter",
+          "target": ".row",
+          "from": { "opacity": 0, "transform": "translateY(16px)" },
+          "to": { "opacity": 1, "transform": "translateY(0)" },
+          "stagger": 45,
+          "easing": { "spring": { "response": 0.42, "dampingFraction": 0.82 } },
+          "reduced": { "from": { "opacity": 0 }, "to": { "opacity": 1 }, "duration": 120 }
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "name": "Unfold",
+      "summary": "Each row is revealed from its top edge, 360ms on expo.out, 60ms apart.",
+      "tracks": [
+        {
+          "name": "row reveal",
+          "trigger": "enter",
+          "target": ".row",
+          "from": { "clip-path": "inset(0 0 100% 0)", "opacity": 0.4 },
+          "to": { "clip-path": "inset(0 0 0% 0)", "opacity": 1 },
+          "duration": 360,
+          "stagger": 60,
+          "easing": "expo.out",
+          "reduced": "instant"
+        }
+      ]
+    }
+  ]
+}

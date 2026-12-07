@@ -1,0 +1,42 @@
+{
+  "id": "thesis",
+  "kind": "motion",
+  "skill": "cast",
+  "title": "Pricing cards with a little weight",
+  "thesis": "The pricing cards behave like stiff card stock: they rise in once on load, lift a few pixels under the pointer on a damped spring, and press down for 90ms on click.",
+  "allowed": "a 4px lift and a deeper shadow on hover, one entrance per visit; no tilt, no glow, no looping motion.",
+  "question": "Is this the weight you want? Tune what feels off, then seal it.",
+  "stage": { "preset": "cards", "label": "the three pricing cards", "height": 320 },
+  "tracks": [
+    {
+      "name": "rise in",
+      "trigger": "enter",
+      "target": ".card",
+      "from": { "opacity": 0, "transform": "translateY(14px)" },
+      "to": { "opacity": 1, "transform": "translateY(0)" },
+      "duration": 420,
+      "stagger": 70,
+      "easing": "cubic-bezier(.2, .8, .2, 1)",
+      "reduced": { "from": { "opacity": 0 }, "to": { "opacity": 1 }, "duration": 160 }
+    },
+    {
+      "name": "lift",
+      "trigger": "hover",
+      "target": ".card:nth-child(2)",
+      "from": { "transform": "translateY(0)", "box-shadow": "0 1px 2px rgba(20,20,30,.06)" },
+      "to": { "transform": "translateY(-4px)", "box-shadow": "0 12px 26px rgba(20,20,30,.14)" },
+      "easing": { "spring": { "stiffness": 420, "damping": 30, "mass": 1 } },
+      "reduced": "instant"
+    },
+    {
+      "name": "press",
+      "trigger": "press",
+      "target": ".card:nth-child(2)",
+      "from": { "transform": "translateY(-4px) scale(1)" },
+      "to": { "transform": "translateY(-2px) scale(.985)" },
+      "duration": 90,
+      "easing": "ease-out",
+      "reduced": "same"
+    }
+  ]
+}

@@ -1,0 +1,660 @@
+/* The room's frame: the cut list, the sheet header, the action bar, the blue-pencil notes,
+   the thread with the agent, the keyboard, and the way an answer leaves the page (posted to
+   the room in live mode, copied for the agent in a static page). Each kind of sheet draws its
+   own body: see motion.js and sheets.js, which register into Room.kinds. */
+(function () {
+  'use strict'
+
+  // ----------------------------------------------------------------- small helpers
+
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag)
+    if (attrs) for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === null || v === false) continue
+      if (k === 'class') el.className = v
+      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v)
+      else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v)
+      else if (k === 'text') el.textContent = v
+      else if (k === 'html') el.innerHTML = v
+      else el.setAttribute(k, v === true ? '' : String(v))
+    }
+    for (const kid of kids.flat(Infinity)) {
+      if (kid === undefined || kid === null || kid === false) continue
+      el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)))
+    }
+    return el
+  }
+  function svg(tag, attrs, ...kids) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag)
+    if (attrs) for (const [k, v] of Object.entries(attrs)) if (v !== undefined && v !== null) el.setAttribute(k, String(v))
+    for (const kid of kids.flat(Infinity)) if (kid) el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)))
+    return el
+  }
+
+  // Agent-written markup goes into the page through here: no script, no handler, no frame,
+  // no javascript: URL. The page's own policy blocks them too; this is the second lock.
+  function sanitize(html) {
+    const doc = new DOMParser().parseFromString(`<body>${html || ''}</body>`, 'text/html')
+    doc.querySelectorAll('script,iframe,object,embed,frame,frameset,base,meta,link,form,noscript,template').forEach(n => n.remove())
+    doc.body.querySelectorAll('*').forEach(el => {
+      for (const a of Array.from(el.attributes)) {
+        const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase()
+        if (n.startsWith('on') || n === 'srcdoc' || n === 'formaction') el.removeAttribute(a.name)
+        else if (['href', 'src', 'xlink:href', 'action', 'poster', 'srcset'].includes(n) && /^(javascript|vbscript):/.test(v)) el.removeAttribute(a.name)
+      }
+    })
+    return doc.body.innerHTML
+  }
+  function cssClean(css) { return String(css || '').replace(/<\/?style/gi, '').replace(/@import[^;]*;?/gi, '').replace(/expression\s*\(/gi, '(') }
+
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+  const round = (v, d = 0) => { const m = Math.pow(10, d); return Math.round(v * m) / m }
+
+  // ----------------------------------------------------------------- words
+
+  const WORDS = {
+    en: {
+      cuts: 'Sheets', listening: 'The agent is listening', busy: 'The agent is working; it reads your answer when it comes back',
+      offline: 'Room offline, reconnecting', closed: 'The agent closed this room', staticMode: 'Static page: your answer is copied for the agent',
+      open: 'open', sealed: 'sealed', retake: 'retake asked', asked: 'question asked', left: 'left', received: 'received by the agent',
+      round: 'round', seal: 'Seal', sealPick: 'Seal {x}', pickFirst: 'Pick one to seal', hold: 'Press and hold to seal', retakeBtn: 'Retake', ask: 'Ask',
+      sendRetake: 'Ask for a retake', cancel: 'Cancel', note: 'Note', notes: '{n} notes', note1: '1 note', tuned: '{n} values tuned', tuned1: '1 value tuned',
+      say: 'A word for the agent (optional)', sayAsk: 'Your question about this sheet', steer: 'Steer', noting: 'Blue pencil: click where the note goes. Esc to stop.',
+      notePh: 'What should change here?', save: 'Pin', remove: 'Remove', you: 'you', agent: 'agent', thread: 'Thread', thesis: 'Interaction thesis',
+      vthesis: 'Visual thesis', allowed: 'Allowed patterns', copyTitle: 'Copy this for the agent', copy: 'Copy', copied: 'Copied', copyHelp: 'This page cannot reach the agent by itself. Paste this in the conversation.',
+      help: 'Keys', close: 'Close', theme: 'Theme', waiting: 'waiting for the agent', sealedLine: 'Sealed. The agent goes on from here.',
+      larger: 'Larger', leave: 'Leave without answering', nothing: 'No sheet yet. The agent posts one when it has something to show.',
+      platform: 'Drawn in the browser: timing and curve are exact, rendering is an approximation of {p}.', reset: 'Reset',
+      newSheet: 'new',
+    },
+    fr: {
+      cuts: 'Feuilles', listening: "L'agent écoute", busy: "L'agent travaille : il lira ta réponse en revenant",
+      offline: 'Room hors ligne, reconnexion', closed: "L'agent a fermé cette room", staticMode: "Page statique : ta réponse se copie pour l'agent",
+      open: 'ouverte', sealed: 'scellée', retake: 'reprise demandée', asked: 'question posée', left: 'laissée', received: "reçue par l'agent",
+      round: 'tour', seal: 'Sceller', sealPick: 'Sceller {x}', pickFirst: 'Choisis pour sceller', hold: 'Maintiens pour sceller', retakeBtn: 'Reprise', ask: 'Demander',
+      sendRetake: 'Demander une reprise', cancel: 'Annuler', note: 'Note', notes: '{n} notes', note1: '1 note', tuned: '{n} valeurs réglées', tuned1: '1 valeur réglée',
+      say: "Un mot pour l'agent (facultatif)", sayAsk: 'Ta question sur cette feuille', steer: 'Orienter', noting: 'Crayon bleu : clique où va la note. Échap pour arrêter.',
+      notePh: 'Que faut-il changer ici ?', save: 'Épingler', remove: 'Retirer', you: 'toi', agent: 'agent', thread: 'Fil', thesis: "Thèse d'interaction",
+      vthesis: 'Thèse visuelle', allowed: 'Motifs permis', copyTitle: "À copier pour l'agent", copy: 'Copier', copied: 'Copié', copyHelp: "Cette page ne joint pas l'agent seule. Colle ceci dans la conversation.",
+      help: 'Touches', close: 'Fermer', theme: 'Thème', waiting: "en attente de l'agent", sealedLine: "Scellé. L'agent repart de là.",
+      larger: 'Agrandir', leave: 'Partir sans répondre', nothing: "Pas encore de feuille. L'agent en pose une quand il a de quoi montrer.",
+      platform: 'Dessiné dans le navigateur : timing et courbe exacts, rendu approché de {p}.', reset: 'Rétablir',
+      newSheet: 'nouvelle',
+    },
+  }
+  let lang = 'en'
+  function t(key, vars) {
+    let s = (WORDS[lang] && WORDS[lang][key]) || WORDS.en[key] || key
+    if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, v)
+    return s
+  }
+
+  // ----------------------------------------------------------------- state
+
+  const R = window.Room = {
+    h, svg, sanitize, cssClean, esc, clamp, round, t, kinds: {},
+    sheets: [], status: {}, answers: {}, replies: {}, listening: {}, mode: 'live', project: '',
+    current: null, drafts: {}, seen: {}, connected: false, closed: false, instance: null,
+  }
+
+  function draft(id) {
+    return (R.drafts[id] ||= { pick: [], tuned: new Map(), notes: [], text: '', steer: '', retaking: false })
+  }
+  function sheetById(id) { return R.sheets.find(s => s.id === id) }
+  function askOf(s) {
+    if (s.ask) return s.ask
+    if (s.kind === 'report') return 'none'
+    if (s.kind === 'choice' || s.kind === 'directions' || s.kind === 'variants') return 'pick'
+    if (Array.isArray(s.options) && s.options.length > 1) return 'pick'
+    return 'approve'
+  }
+  function statusOf(id) {
+    const st = R.status[id] || 'open'
+    return typeof st === 'string' ? st : 'open'
+  }
+  function lastAnswer(id) { const a = R.answers[id] || []; return a[a.length - 1] }
+  function isLocked(id) { return statusOf(id) === 'sealed' }
+
+  // ----------------------------------------------------------------- the context a sheet draws with
+
+  function makeCtx(sheet) {
+    const d = draft(sheet.id)
+    return {
+      sheet, draft: d, locked: () => isLocked(sheet.id), lang,
+      fileURL(v) {
+        if (typeof v !== 'string') return v
+        if (v.startsWith('file:')) return `file/${encodeURIComponent(sheet.id)}/${v.slice(5)}`
+        return v
+      },
+      // A value the user changed by hand: recorded with where it came from, so the agent
+      // reads "rise duration 320 -> 280", never a silent new number.
+      tune(path, label, from, to, option) {
+        if (isLocked(sheet.id)) return
+        if (String(from) === String(to)) d.tuned.delete(path)
+        else d.tuned.set(path, { path, label, from, to, option })
+        renderBar()
+      },
+      tunedValue(path) { const x = d.tuned.get(path); return x ? x.to : undefined },
+      pick(id, multi) {
+        if (isLocked(sheet.id)) return
+        if (multi) d.pick = d.pick.includes(id) ? d.pick.filter(x => x !== id) : [...d.pick, id]
+        else d.pick = [id]
+        if (R.instance && R.instance.onPick) R.instance.onPick(d.pick)
+        renderBar()
+      },
+      picked: () => d.pick.slice(),
+      refreshBar: () => renderBar(),
+    }
+  }
+
+  // ----------------------------------------------------------------- the frame
+
+  let els = {}
+  function build() {
+    const root = document.getElementById('room')
+    root.innerHTML = ''
+    els.presence = h('div', { class: 'presence' }, h('i'), h('span'))
+    els.where = h('div', { class: 'where' })
+    els.cutsList = h('nav', { class: 'cuts', 'aria-label': 'sheets' })
+    els.main = h('main', { class: 'main', tabindex: '-1' })
+    els.bar = h('div', { class: 'bar' })
+    const top = h('header', { class: 'top' },
+      h('div', { class: 'brand' }, h('div', { class: 'pegs', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')),
+        h('span', { class: 'kai', 'aria-hidden': 'true' }, '幻'), h('b', null, 'genjutsu'), h('span', null, 'room')),
+      els.where, h('div', { class: 'spacer' }), els.presence,
+      h('button', { class: 'iconbtn', title: t('theme'), 'aria-label': t('theme'), onclick: toggleTheme }, '◐'),
+      h('button', { class: 'iconbtn', title: t('help'), 'aria-label': t('help'), onclick: showHelp }, '?'))
+    root.append(h('div', { class: 'shell' }, top, h('div', { class: 'body' }, els.cutsList, els.main), els.bar))
+  }
+
+  function renderChrome() {
+    els.where.textContent = [R.project, (sheetById(R.current) || {}).skill].filter(Boolean).join(' · ')
+    const p = els.presence
+    let cls = '', txt
+    if (R.mode === 'static') txt = t('staticMode')
+    else if (R.closed) txt = t('closed')
+    else if (!R.connected) txt = t('offline')
+    else if (R.current && R.listening[R.current]) { cls = 'on'; txt = t('listening') }
+    else txt = t('busy')
+    p.className = `presence ${cls}`
+    p.querySelector('span').textContent = txt
+    renderCuts()
+  }
+
+  function renderCuts() {
+    const list = els.cutsList
+    list.innerHTML = ''
+    list.append(h('h2', null, t('cuts')))
+    R.sheets.forEach((s, i) => {
+      const st = statusOf(s.id)
+      const consumed = lastAnswer(s.id) && lastAnswer(s.id).consumed
+      const label = st === 'sealed' ? (consumed ? `${t('sealed')} · ${t('received')}` : t('sealed')) : t(st)
+      list.append(h('button', {
+        class: `cut${R.seen[s.id] ? '' : ' fresh'}`, 'aria-current': s.id === R.current ? 'true' : 'false',
+        onclick: () => go(s.id),
+      }, h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), h('span', { class: 'ct' }, s.title), h('span', { class: `s ${st}` }, `${s.kind} · ${label}`)))
+    })
+  }
+
+  function go(id, opts) {
+    if (!sheetById(id)) return
+    if (R.current === id && !(opts && opts.force)) return
+    if (R.instance && R.instance.destroy) R.instance.destroy()
+    R.current = id
+    R.seen[id] = true
+    if (location.hash.slice(1) !== id) history.replaceState(null, '', `#${encodeURIComponent(id)}`)
+    renderSheet()
+    renderChrome()
+    renderBar()
+    els.main.scrollTop = 0
+  }
+
+  function renderSheet() {
+    const s = sheetById(R.current)
+    els.main.innerHTML = ''
+    noting(false)
+    if (!s) { els.main.append(h('div', { class: 'sheet' }, h('p', { class: 'muted' }, t('nothing')))); R.instance = null; return }
+    if (s.lang && WORDS[s.lang]) lang = s.lang
+    const idx = R.sheets.indexOf(s) + 1
+    const st = statusOf(s.id)
+    const kind = R.kinds[s.kind]
+    const thesisLabel = s.thesisLabel || (s.kind === 'motion' || s.kind === 'variants' ? t('thesis') : t('vthesis'))
+    const head = h('div', { class: 'sheet-head' },
+      h('div', null,
+        h('div', { class: 'kicker' }, h('b', null, `C${String(idx).padStart(2, '0')}`), ` · ${s.kind}${s.round > 1 ? ` · ${t('round')} ${s.round}` : ''}`),
+        h('h1', null, s.title)),
+      h('div', { class: 'stateline' }, st !== 'sealed' && askOf(s) !== 'none' && h('span', null, t(st))),
+      s.thesis && h('p', { class: 'thesis' }, h('span', { class: 'lbl' }, thesisLabel), s.thesis),
+      s.allowed && h('p', { class: 'allowed' }, h('span', { class: 'lbl' }, t('allowed')), s.allowed),
+      s.question && h('p', { class: 'question' }, s.question),
+      s.platform && s.platform !== 'web' && h('p', { class: 'platform' }, t('platform', { p: s.platform === 'compose' ? 'Jetpack Compose' : 'SwiftUI' })),
+      s.note && h('p', { class: 'sheet-note' }, s.note))
+    const sheetEl = h('article', { class: 'sheet', 'data-sheet': s.id }, h('div', { class: 'noting-hint' }, t('noting')), head)
+    if (st === 'sealed') sheetEl.append(h('div', { class: 'stamp', 'aria-label': t('sealed') }, '幻'))
+    const ctx = makeCtx(s)
+    let body
+    try {
+      R.instance = kind ? kind(s, ctx) : null
+      body = R.instance ? R.instance.el : h('p', { class: 'muted' }, `No renderer for "${s.kind}".`)
+    } catch (e) {
+      console.error(e)
+      R.instance = null
+      body = h('pre', { class: 'mono' }, `This sheet could not be drawn: ${e.message}`)
+    }
+    // the pick shows again after a redraw: the draft's, or the one that was sealed
+    const sealedWith = (R.answers[s.id] || []).filter(a => a.action === 'seal').map(a => a.pick).filter(Boolean).pop()
+    const picks = ctx.draft.pick.length ? ctx.draft.pick : sealedWith ? [].concat(sealedWith) : []
+    if (R.instance && R.instance.onPick && picks.length) requestAnimationFrame(() => R.instance && R.instance.onPick(picks))
+    sheetEl.append(body, renderThread(s), h('div', { class: 'notes-layer' }))
+    els.main.append(sheetEl)
+    els.sheet = sheetEl
+    wireNotes(sheetEl, ctx)
+    drawPins()
+  }
+
+  // ----------------------------------------------------------------- the thread
+
+  function renderThread(s) {
+    const items = []
+    for (const a of R.answers[s.id] || []) {
+      let line = ''
+      if (a.action === 'seal') line = `${t('sealed')}${a.pick && a.pick.length ? `: ${[].concat(a.pick).map(p => optName(s, p)).join(', ')}` : ''}${a.text ? `. ${a.text}` : ''}`
+      else if (a.action === 'retake') line = `${t('sendRetake')}${a.steer ? ` (${a.steer})` : ''}${a.text ? `: ${a.text}` : ''}`
+      else if (a.action === 'ask') line = a.text || ''
+      else if (a.action === 'leave') line = t('leave')
+      items.push({ at: a.at, who: 'you', text: line, pending: !a.consumed })
+    }
+    for (const r of R.replies[s.id] || []) items.push({ at: r.at, who: 'agent', text: r.text })
+    if (!items.length) return h('div')
+    items.sort((a, b) => String(a.at).localeCompare(String(b.at)))
+    return h('section', { class: 'thread' }, h('h2', null, t('thread')),
+      items.map(it => h('div', { class: `msgline ${it.who}` }, h('span', { class: 'who' }, t(it.who)),
+        h('span', { class: `what${it.pending && R.mode === 'live' ? ' pending' : ''}` }, it.text, it.pending && R.mode === 'live' ? ` (${t('waiting')})` : ''))))
+  }
+  function optName(s, id) {
+    const o = (s.options || []).find(o => o.id === id)
+    return o ? o.name || o.label || id : id
+  }
+
+  // ----------------------------------------------------------------- the action bar
+
+  const STEERS = {
+    motion: ['slower', 'faster', 'softer', 'snappier', 'less travel', 'more character'],
+    variants: ['slower', 'faster', 'softer', 'snappier', 'less travel', 'more character'],
+    identity: ['plainer', 'bolder', 'warmer', 'cooler', 'more contrast'],
+    system: ['plainer', 'denser', 'airier', 'more contrast'],
+    directions: ['plainer', 'safer', 'bolder', 'three more'],
+    choice: [], compare: ['go further', 'go back'], report: [],
+  }
+
+  function renderBar() {
+    const s = sheetById(R.current)
+    const bar = els.bar
+    bar.innerHTML = ''
+    if (!s) return
+    const d = draft(s.id)
+    const ask = askOf(s)
+    const st = statusOf(s.id)
+    const locked = st === 'sealed'
+    bar.className = `bar${locked ? ' done' : ''}`
+
+    const field = h('textarea', { class: 'field', rows: '1', placeholder: d.retaking ? t('say') : t('say'), 'aria-label': t('say') })
+    field.value = d.text
+    field.addEventListener('input', () => { d.text = field.value; field.style.height = 'auto'; field.style.height = `${Math.min(120, field.scrollHeight + 3)}px`; askBtn.disabled = !d.text.trim() })
+    field.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); if (!sealBtn.disabled) send('seal') }
+      if (e.key === 'Escape') field.blur()
+    })
+    els.field = field
+
+    const info = h('div', { class: 'info' })
+    const n = d.notes.length, tn = d.tuned.size
+    if (tn) info.append(h('span', { class: 'pencil' }, tn === 1 ? t('tuned1') : t('tuned', { n: tn })), h('button', { class: 'chip', onclick: resetTuned }, t('reset')))
+    if (n) info.append(h('span', { class: 'pencil' }, n === 1 ? t('note1') : t('notes', { n })))
+    if (locked) info.append(h('span', null, t('sealedLine')))
+
+    const msg = h('div', { class: 'msg' })
+    if (d.retaking && (STEERS[s.kind] || []).length) {
+      msg.append(h('div', { class: 'steer' }, h('span', { class: 'lbl' }, t('steer')),
+        STEERS[s.kind].map(w => h('button', { class: 'chip', 'aria-pressed': d.steer === w ? 'true' : 'false', onclick: () => { d.steer = d.steer === w ? '' : w; renderBar() } }, w))))
+    }
+    if (info.childNodes.length) msg.append(info)
+    msg.append(field)
+
+    const noteBtn = h('button', { class: 'btn small', 'aria-pressed': R.noting ? 'true' : 'false', onclick: () => noting(!R.noting), title: 'n' }, t('note'), h('kbd', null, 'n'))
+    const askBtn = h('button', { class: 'btn small', disabled: !d.text.trim(), onclick: () => send('ask') }, t('ask'))
+    const acts = h('div', { class: 'acts' })
+    let sealBtn = h('button', { class: 'btn seal', disabled: true })
+    if (d.retaking) {
+      acts.append(h('button', { class: 'btn small', onclick: () => { d.retaking = false; d.steer = ''; renderBar() } }, t('cancel')),
+        h('button', { class: 'btn act', disabled: !d.steer && !d.text.trim(), onclick: () => send('retake') }, t('sendRetake')))
+    } else {
+      acts.append(noteBtn, askBtn)
+      if (ask !== 'none' && !locked) {
+        acts.append(h('button', { class: 'btn small', onclick: () => { d.retaking = true; renderBar(); field.focus() } }, t('retakeBtn')))
+        const needPick = ask === 'pick' && !d.pick.length
+        const label = needPick ? t('pickFirst') : ask === 'pick' ? t('sealPick', { x: d.pick.map(p => letterOf(s, p)).join(' + ') }) : t('seal')
+        sealBtn = h('button', { class: 'btn seal', disabled: needPick, title: t('hold') }, h('span', { class: 'fill' }), h('span', { class: 'label' }, label))
+        holdToSeal(sealBtn)
+        acts.append(sealBtn)
+      }
+    }
+    bar.append(msg, acts)
+  }
+  function letterOf(s, id) {
+    const i = (s.options || []).findIndex(o => o.id === id)
+    if (i < 0) return id
+    const o = s.options[i]
+    const name = o.name || o.label || id
+    return `${String.fromCharCode(65 + i)} · ${name.length > 26 ? `${name.slice(0, 25)}…` : name}`
+  }
+  function resetTuned() {
+    const s = sheetById(R.current)
+    draft(s.id).tuned.clear()
+    renderSheet()
+    renderBar()
+  }
+
+  // Press and hold: the seal is pressed, not clicked. A keyboard activation seals at once.
+  function holdToSeal(btn) {
+    const HOLD = 380
+    let timer = null
+    const cancel = () => { clearTimeout(timer); timer = null; btn.classList.remove('holding') }
+    btn.style.setProperty('--hold', `${HOLD}ms`)
+    btn.addEventListener('pointerdown', e => {
+      if (btn.disabled || e.button !== 0) return
+      btn.setPointerCapture(e.pointerId)
+      btn.classList.add('holding')
+      timer = setTimeout(() => { timer = null; btn.classList.remove('holding'); send('seal') }, HOLD)
+    })
+    btn.addEventListener('pointerup', cancel)
+    btn.addEventListener('pointercancel', cancel)
+    btn.addEventListener('click', e => { if (e.detail === 0 && !btn.disabled) send('seal') })
+  }
+
+  // ----------------------------------------------------------------- sending
+
+  function buildAnswer(s, action) {
+    const d = draft(s.id)
+    const a = { sheet: s.id, action }
+    if (action === 'seal' && d.pick.length) a.pick = s.kind === 'choice' && s.multi ? d.pick.slice() : d.pick[0]
+    if (action === 'retake' && d.pick.length) a.pick = d.pick[0]
+    if (d.tuned.size && action !== 'ask') a.tuned = Array.from(d.tuned.values())
+    if (d.notes.length && action !== 'ask') a.notes = d.notes.map(n => ({ option: n.option, on: n.on, x: round(n.x, 3), y: round(n.y, 3), text: n.text }))
+    if (d.text.trim()) a.text = d.text.trim()
+    if (action === 'retake' && d.steer) a.steer = d.steer
+    if (R.instance && R.instance.answer) Object.assign(a, R.instance.answer(action) || {})
+    return a
+  }
+
+  async function send(action) {
+    const s = sheetById(R.current)
+    if (!s) return
+    if (action === 'ask' && !draft(s.id).text.trim()) return
+    const a = buildAnswer(s, action)
+    if (R.mode === 'static') return showCopy(s, a)
+    try {
+      const r = await fetch('api/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a) })
+      if (!r.ok) throw new Error(await r.text())
+    } catch (e) {
+      return showCopy(s, a, String(e.message || e))
+    }
+    afterSend(s, action)
+    await refresh()
+  }
+
+  function afterSend(s, action) {
+    const d = draft(s.id)
+    d.text = ''
+    if (action === 'retake') { d.retaking = false; d.steer = '' }
+    if (action === 'seal') {
+      R.status[s.id] = 'sealed'
+      renderSheet()
+      const st = els.sheet.querySelector('.stamp')
+      if (st) st.classList.add('press')
+    }
+  }
+
+  function answerText(s, a) {
+    const lines = [`genjutsu room answer, sheet "${s.id}" (${s.kind})`, `action: ${a.action}`]
+    if (a.pick) lines.push(`pick: ${[].concat(a.pick).map(p => `${p} (${optName(s, p)})`).join(', ')}`)
+    for (const x of a.tuned || []) lines.push(`tuned: ${x.label || x.path} ${x.from} -> ${x.to}`)
+    for (const n of a.notes || []) lines.push(`note on ${n.on}${n.option ? ` (${n.option})` : ''}: ${n.text}`)
+    if (a.steer) lines.push(`steer: ${a.steer}`)
+    if (a.text) lines.push(`words: ${a.text}`)
+    lines.push('', JSON.stringify(a))
+    return lines.join('\n')
+  }
+
+  function showCopy(s, a, error) {
+    const text = answerText(s, a)
+    const box = h('textarea', { class: 'field copy-box', readonly: true })
+    box.value = text
+    const btn = h('button', { class: 'btn act', onclick: async () => {
+      try { await navigator.clipboard.writeText(text); btn.textContent = t('copied') } catch { box.select(); document.execCommand && document.execCommand('copy'); btn.textContent = t('copied') }
+    } }, t('copy'))
+    overlay(h('div', { class: 'panel' }, h('h2', null, t('copyTitle')), h('p', { class: 'muted' }, error ? `${error}. ${t('copyHelp')}` : t('copyHelp')), box, btn))
+    box.focus(); box.select()
+    if (a.action === 'seal') { R.status[s.id] = 'sealed'; (R.answers[s.id] ||= []).push({ ...a, at: new Date().toISOString(), consumed: true }) }
+    afterSend(s, a.action)
+    renderChrome(); renderBar()
+  }
+
+  // ----------------------------------------------------------------- overlays, help, theme
+
+  function overlay(panel) {
+    closeOverlay()
+    const o = h('div', { class: 'overlay', onclick: e => { if (e.target === o) closeOverlay() } }, panel)
+    panel.prepend(h('button', { class: 'iconbtn close', onclick: closeOverlay, 'aria-label': t('close') }, '×'))
+    document.body.append(o)
+    els.overlay = o
+    return o
+  }
+  function closeOverlay() { if (els.overlay) { els.overlay.remove(); els.overlay = null } }
+  R.overlay = overlay
+  R.closeOverlay = closeOverlay
+
+  function showHelp() {
+    const extra = R.instance && R.instance.keys ? R.instance.keys : []
+    const rows = [
+      ...extra,
+      ['1 - 8', lang === 'fr' ? 'choisir une option' : 'pick an option'],
+      ['n', lang === 'fr' ? 'crayon bleu : épingler une note' : 'blue pencil: pin a note'],
+      ['Ctrl / ⌘ + Enter', lang === 'fr' ? 'sceller' : 'seal'],
+      ['j  k', lang === 'fr' ? 'feuille suivante, précédente' : 'next, previous sheet'],
+      ['t', lang === 'fr' ? 'thème clair ou sombre' : 'light or dark'],
+      ['?', lang === 'fr' ? 'cette aide' : 'this help'],
+      ['Esc', lang === 'fr' ? 'fermer, arrêter le crayon' : 'close, put the pencil down'],
+    ]
+    overlay(h('div', { class: 'panel' }, h('h2', null, t('help')),
+      h('dl', { class: 'keys' }, rows.map(([k, v]) => [h('dt', null, k.split(/(\s+)/).map(p => (p.trim() ? h('kbd', null, p) : p))), h('dd', null, v)])),
+      R.mode === 'live' && h('p', { class: 'muted', style: { marginTop: '16px', fontSize: '13px' } },
+        h('button', { class: 'chip', onclick: () => { closeOverlay(); send('leave') } }, t('leave')))))
+  }
+
+  function toggleTheme() {
+    const html = document.documentElement
+    const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'
+    html.setAttribute('data-theme', next)
+    try { localStorage.setItem('genjutsu-room-theme', next) } catch {}
+  }
+  function initTheme() {
+    let th = null
+    try { th = localStorage.getItem('genjutsu-room-theme') } catch {}
+    if (!th) th = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+    document.documentElement.setAttribute('data-theme', th)
+  }
+
+  // ----------------------------------------------------------------- the blue pencil
+
+  R.noting = false
+  function noting(on) {
+    R.noting = !!on && !!els.sheet && !isLocked(R.current)
+    if (els.sheet) els.sheet.classList.toggle('noting', R.noting)
+    const b = els.bar && els.bar.querySelector('[aria-pressed][title="n"]')
+    if (b) b.setAttribute('aria-pressed', R.noting ? 'true' : 'false')
+  }
+  function describe(el) {
+    const tagged = el.closest('[data-note]')
+    const optEl = el.closest('[data-option]')
+    return {
+      on: tagged ? tagged.getAttribute('data-note') : (el.tagName || 'sheet').toLowerCase(),
+      option: optEl ? optEl.getAttribute('data-option') : undefined, anchor: tagged || el,
+    }
+  }
+  function wireNotes(sheetEl, ctx) {
+    const layer = sheetEl.querySelector('.notes-layer')
+    layer.addEventListener('click', e => {
+      if (!R.noting || e.target !== layer) return
+      layer.style.pointerEvents = 'none'
+      const under = document.elementFromPoint(e.clientX, e.clientY)
+      layer.style.pointerEvents = ''
+      if (!under || !sheetEl.contains(under)) return
+      const { on, option, anchor } = describe(under)
+      const r = anchor.getBoundingClientRect()
+      const note = { on, option, x: clamp((e.clientX - r.left) / (r.width || 1), 0, 1), y: clamp((e.clientY - r.top) / (r.height || 1), 0, 1), text: '', anchor }
+      editNote(note, true)
+    })
+  }
+  function pinPos(note) {
+    const sr = els.sheet.getBoundingClientRect()
+    const anchor = note.anchor && note.anchor.isConnected ? note.anchor : els.sheet.querySelector(`[data-note="${CSS.escape(note.on)}"]`) || els.sheet
+    const r = anchor.getBoundingClientRect()
+    return { left: r.left - sr.left + note.x * r.width, top: r.top - sr.top + note.y * r.height }
+  }
+  function drawPins() {
+    if (!els.sheet) return
+    const layer = els.sheet.querySelector('.notes-layer')
+    layer.querySelectorAll('.pin').forEach(p => p.remove())
+    const d = draft(R.current)
+    d.notes.forEach((n, i) => {
+      const p = pinPos(n)
+      layer.append(h('button', { class: 'pin', style: { left: `${p.left}px`, top: `${p.top}px` }, title: `${n.on}: ${n.text}`, onclick: e => { e.stopPropagation(); editNote(n, false) } }, String(i + 1)))
+    })
+  }
+  function editNote(note, isNew) {
+    const layer = els.sheet.querySelector('.notes-layer')
+    layer.querySelectorAll('.pop').forEach(p => p.remove())
+    const p = pinPos(note)
+    const ta = h('textarea', { class: 'field', rows: '3', placeholder: t('notePh') })
+    ta.value = note.text
+    const d = draft(R.current)
+    const save = () => {
+      note.text = ta.value.trim()
+      if (!note.text) { d.notes = d.notes.filter(n => n !== note) } else if (isNew && !d.notes.includes(note)) d.notes.push(note)
+      pop.remove(); drawPins(); noting(false); renderBar()
+    }
+    const pop = h('div', { class: 'pop', style: { left: `${clamp(p.left - 20, 0, els.sheet.clientWidth - 290)}px`, top: `${p.top + 18}px` } },
+      h('div', { class: 'on' }, note.on), ta,
+      h('div', { class: 'row' },
+        !isNew && h('button', { class: 'btn small', onclick: () => { d.notes = d.notes.filter(n => n !== note); pop.remove(); drawPins(); renderBar() } }, t('remove')),
+        h('button', { class: 'btn small act', onclick: save }, t('save'))))
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save() } if (e.key === 'Escape') { e.stopPropagation(); pop.remove() } })
+    pop.addEventListener('click', e => e.stopPropagation())
+    layer.append(pop)
+    ta.focus()
+  }
+  window.addEventListener('resize', () => drawPins())
+
+  // ----------------------------------------------------------------- keyboard
+
+  function onKey(e) {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)
+    if (e.key === 'Escape') { if (els.overlay) return closeOverlay(); if (R.noting) return noting(false) }
+    if (typing || e.altKey) return
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); const b = els.bar.querySelector('.seal'); if (b && !b.disabled) send('seal'); return }
+    if (e.metaKey || e.ctrlKey) return
+    if (els.overlay && e.key !== '?') return
+    if (R.instance && R.instance.onKey && R.instance.onKey(e)) { e.preventDefault(); return }
+    const s = sheetById(R.current)
+    if (/^[1-8]$/.test(e.key) && s && Array.isArray(s.options)) {
+      const o = s.options[Number(e.key) - 1]
+      if (o) { makeCtx(s).pick(o.id, s.kind === 'choice' && s.multi); e.preventDefault() }
+      return
+    }
+    const i = R.sheets.findIndex(x => x.id === R.current)
+    switch (e.key) {
+      case '?': e.preventDefault(); return els.overlay ? closeOverlay() : showHelp()
+      case 't': return toggleTheme()
+      case 'n': return noting(!R.noting)
+      case 'j': if (R.sheets[i + 1]) go(R.sheets[i + 1].id); return
+      case 'k': if (R.sheets[i - 1]) go(R.sheets[i - 1].id); return
+    }
+  }
+
+  // ----------------------------------------------------------------- live updates
+
+  function applyState(st) {
+    const before = new Set(R.sheets.map(s => s.id))
+    const rounds = Object.fromEntries(R.sheets.map(s => [s.id, s.round]))
+    R.sheets = st.sheets || []
+    R.status = st.status || {}
+    R.answers = st.answers || {}
+    R.replies = st.replies || {}
+    R.listening = st.listening || {}
+    R.project = st.project || R.project
+    const added = R.sheets.filter(s => !before.has(s.id))
+    const cur = sheetById(R.current)
+    const curDone = !cur || ['sealed', 'retake', 'left'].includes(statusOf(cur.id))
+    if (added.length && curDone) return go(added[added.length - 1].id, { force: true })
+    if (cur && rounds[cur.id] !== undefined && rounds[cur.id] !== cur.round) {
+      // the agent redrew this sheet: start it again, the old draft no longer applies
+      R.drafts[cur.id] = undefined
+      return go(cur.id, { force: true })
+    }
+    if (!R.current && R.sheets.length) return go(R.sheets[R.sheets.length - 1].id)
+    // a reply or an answer changed: redraw the thread only
+    if (cur && els.sheet) {
+      const old = els.sheet.querySelector('.thread') || els.sheet.querySelector('.notes-layer').previousElementSibling
+      const fresh = renderThread(cur)
+      if (old && old.classList.contains('thread')) old.replaceWith(fresh)
+      else els.sheet.querySelector('.notes-layer').before(fresh)
+    }
+    renderChrome()
+    renderBar()
+  }
+
+  async function refresh() {
+    if (R.mode !== 'live') return
+    try {
+      const r = await fetch('api/state', { cache: 'no-store' })
+      if (r.ok) { R.connected = true; applyState(await r.json()) }
+    } catch { R.connected = false; renderChrome() }
+  }
+
+  function connect() {
+    let es
+    try { es = new EventSource('api/events') } catch { return poll() }
+    es.addEventListener('hello', () => { R.connected = true; refresh() })
+    es.addEventListener('sheet', () => refresh())
+    es.addEventListener('state', () => refresh())
+    es.addEventListener('closed', () => { R.closed = true; R.listening = {}; renderChrome(); es.close() })
+    es.onerror = () => { R.connected = false; renderChrome() }
+  }
+  function poll() { setInterval(refresh, 2000) }
+
+  // ----------------------------------------------------------------- start
+
+  R.start = function start(boot) {
+    initTheme()
+    R.mode = boot.mode || 'live'
+    R.project = boot.project || ''
+    const first = (boot.sheets || []).find(s => s.lang)
+    lang = (first && WORDS[first.lang] && first.lang) || (navigator.language || 'en').slice(0, 2)
+    if (!WORDS[lang]) lang = 'en'
+    build()
+    document.addEventListener('keydown', onKey)
+    window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (id) go(id) })
+    if (R.mode === 'static') {
+      R.connected = true
+      applyState(boot)
+      const want = decodeURIComponent(location.hash.slice(1))
+      go(sheetById(want) ? want : (R.sheets[0] || {}).id, { force: true })
+    } else {
+      const want = decodeURIComponent(location.hash.slice(1))
+      refresh().then(() => { if (want && sheetById(want)) go(want, { force: true }) })
+      connect()
+    }
+  }
+})()

@@ -1,0 +1,211 @@
+// What a sheet must hold for the room to draw it. Errors are sentences an agent can act on,
+// each with the path of the field. references/sheets.md documents the same format.
+
+export const KINDS = ['motion', 'variants', 'identity', 'system', 'directions', 'choice', 'compare', 'report']
+const TRIGGERS = ['enter', 'exit', 'hover', 'press', 'loop', 'scroll']
+const PRESETS = ['card', 'cards', 'list', 'button', 'heading', 'image', 'panel', 'toast', 'nav']
+const PLATFORMS = ['web', 'compose', 'swiftui']
+const STATUSES = ['pass', 'fail', 'warn', 'unverified', 'info']
+
+const isObj = v => v && typeof v === 'object' && !Array.isArray(v)
+const isStr = v => typeof v === 'string' && v.trim().length > 0
+const isNum = v => typeof v === 'number' && Number.isFinite(v)
+
+export function validateSheet(s) {
+  const e = []
+  if (!isObj(s)) return ['the sheet must be a JSON object']
+  if (!isStr(s.id) || !/^[A-Za-z0-9][\w.-]{0,63}$/.test(s.id)) e.push('id: letters, digits, "-", "_" or ".", 64 at most, e.g. "thesis" or "variants-2"')
+  if (!KINDS.includes(s.kind)) { e.push(`kind: one of ${KINDS.join(', ')}`); return e }
+  if (!isStr(s.title)) e.push('title: a short title is required')
+  for (const k of ['thesis', 'allowed', 'question', 'note', 'skill', 'lang']) if (s[k] !== undefined && typeof s[k] !== 'string') e.push(`${k}: a string`)
+  if (s.platform !== undefined && !PLATFORMS.includes(s.platform)) e.push(`platform: one of ${PLATFORMS.join(', ')}`)
+  if (s.ask !== undefined && !['pick', 'approve', 'none'].includes(s.ask)) e.push('ask: "pick", "approve" or "none"')
+  const check = {
+    motion: motionSheet, variants: motionSheet, identity: identitySheet, system: systemSheet,
+    directions: directionsSheet, choice: choiceSheet, compare: compareSheet, report: reportSheet,
+  }[s.kind]
+  check(s, e)
+  return e
+}
+
+function options(s, e, min, each) {
+  if (!Array.isArray(s.options) || s.options.length < min) { e.push(`options: an array of at least ${min}`); return }
+  if (s.options.length > 8) e.push('options: 8 at most; a choice between more is not a choice')
+  const ids = new Set()
+  s.options.forEach((o, i) => {
+    const p = `options[${i}]`
+    if (!isObj(o)) return e.push(`${p}: an object`)
+    if (!isStr(o.id) || !/^[\w.-]{1,40}$/.test(o.id)) e.push(`${p}.id: a short id, e.g. "a"`)
+    else if (ids.has(o.id)) e.push(`${p}.id: "${o.id}" is used twice`)
+    ids.add(o.id)
+    each(o, p, e)
+  })
+}
+
+function stage(st, p, e) {
+  if (st === undefined) return
+  if (!isObj(st)) return e.push(`${p}: an object`)
+  if (st.preset !== undefined && !PRESETS.includes(st.preset)) e.push(`${p}.preset: one of ${PRESETS.join(', ')}`)
+  if (st.preset === undefined && !isStr(st.html)) e.push(`${p}: a preset or your own html`)
+  for (const k of ['html', 'css', 'label', 'background']) if (st[k] !== undefined && typeof st[k] !== 'string') e.push(`${p}.${k}: a string`)
+  if (st.height !== undefined && (!isNum(st.height) || st.height < 80 || st.height > 900)) e.push(`${p}.height: pixels, 80 to 900`)
+}
+
+export function easingErrors(ez) {
+  if (typeof ez === 'string') return ez.trim() ? [] : ['an easing']
+  if (isObj(ez) && isObj(ez.spring)) {
+    const sp = ez.spring
+    const forms = [
+      ['stiffness', 'damping'], ['response', 'dampingFraction'], ['dampingRatio', 'stiffness'], ['duration', 'bounce'],
+    ]
+    if (!forms.some(f => f.every(k => isNum(sp[k])))) return ['spring: {stiffness, damping, mass?} (Motion, CSS-like), {response, dampingFraction} (SwiftUI), {dampingRatio, stiffness} (Compose) or {duration, bounce} (seconds; Motion, SwiftUI)']
+    return []
+  }
+  return ['easing: a CSS easing, a GSAP ease name, or {"spring": {...}}']
+}
+
+function track(t, p, e) {
+  if (!isObj(t)) return e.push(`${p}: an object`)
+  if (!isStr(t.name)) e.push(`${p}.name: what moves, in a few words`)
+  if (t.trigger !== undefined && !TRIGGERS.includes(t.trigger)) e.push(`${p}.trigger: one of ${TRIGGERS.join(', ')}`)
+  const hasKf = Array.isArray(t.keyframes) && t.keyframes.length >= 2
+  if (!hasKf && !(isObj(t.from) || isObj(t.to))) e.push(`${p}: "from" and "to" (CSS properties), or "keyframes" (two or more)`)
+  if (t.keyframes !== undefined && !hasKf) e.push(`${p}.keyframes: an array of two or more objects`)
+  const spring = isObj(t.easing) && t.easing.spring
+  if (!spring && !(isNum(t.duration) && t.duration > 0 && t.duration <= 20000)) e.push(`${p}.duration: milliseconds, a number above 0 (a spring may omit it)`)
+  for (const k of ['delay', 'stagger']) if (t[k] !== undefined && !(isNum(t[k]) && t[k] >= 0 && t[k] <= 20000)) e.push(`${p}.${k}: milliseconds, 0 or more`)
+  if (t.staggerFrom !== undefined && !['start', 'end', 'center'].includes(t.staggerFrom)) e.push(`${p}.staggerFrom: start, end or center`)
+  if (t.easing === undefined) e.push(`${p}.easing: required, the exact value the build will use`)
+  else for (const x of easingErrors(t.easing)) e.push(`${p}.${x.startsWith('easing') ? x : `easing ${x}`}`)
+  if (t.target !== undefined && typeof t.target !== 'string') e.push(`${p}.target: a CSS selector inside the stage`)
+  if (t.reduced !== undefined && !(t.reduced === 'instant' || t.reduced === 'same' || isObj(t.reduced))) e.push(`${p}.reduced: "instant", "same", or {from, to, duration}`)
+}
+
+function tracks(list, p, e) {
+  if (!Array.isArray(list) || !list.length) return e.push(`${p}: an array of at least one track`)
+  if (list.length > 12) e.push(`${p}: 12 tracks at most`)
+  list.forEach((t, i) => track(t, `${p}[${i}]`, e))
+}
+
+function motionSheet(s, e) {
+  stage(s.stage, 'stage', e)
+  if (s.options !== undefined || s.kind === 'variants') {
+    options(s, e, 2, (o, p, e) => {
+      if (!isStr(o.name)) e.push(`${p}.name: required`)
+      stage(o.stage, `${p}.stage`, e)
+      if (!s.stage && !o.stage) e.push(`${p}.stage: required when the sheet has no shared stage`)
+      tracks(o.tracks, `${p}.tracks`, e)
+    })
+  } else {
+    if (!s.stage) e.push('stage: required (a preset or your own html)')
+    tracks(s.tracks, 'tracks', e)
+  }
+}
+
+function colour(v) { return typeof v === 'string' && /^(#[0-9a-fA-F]{3,8}|rgba?\(|hsla?\(|oklch\(|oklab\(|lab\(|lch\(|color\()/.test(v.trim()) }
+
+function palette(list, p, e) {
+  if (!Array.isArray(list) || !list.length) return e.push(`${p}: an array of colours`)
+  list.forEach((c, i) => {
+    if (!isObj(c)) return e.push(`${p}[${i}]: {"name", "value", "role"}`)
+    if (!colour(c.value)) e.push(`${p}[${i}].value: a CSS colour (hex, rgb(), hsl(), oklch())`)
+    if (!isStr(c.name)) e.push(`${p}[${i}].name: required`)
+  })
+}
+
+function face(f, p, e) {
+  if (!isObj(f)) return e.push(`${p}: {"family", "weight", "source"}`)
+  if (!isStr(f.family)) e.push(`${p}.family: the face's name`)
+  if (f.source !== undefined && !['google', 'local', 'system', 'file'].includes(f.source)) e.push(`${p}.source: google, local, system or file`)
+}
+
+function html(v, p, e) {
+  if (v === undefined) return
+  if (!isObj(v) || !(isStr(v.html) || isStr(v.image))) e.push(`${p}: {"html", "css"} or {"image"}`)
+}
+
+function identitySheet(s, e) {
+  const list = s.options || [s]
+  if (s.options !== undefined) options(s, e, 1, () => {})
+  list.forEach((o, i) => {
+    const p = s.options ? `options[${i}]` : ''
+    const at = k => (p ? `${p}.${k}` : k)
+    if (s.options && !isStr(o.name)) e.push(`${at('name')}: required`)
+    palette(o.palette, at('palette'), e)
+    if (o.type !== undefined) {
+      if (!isObj(o.type)) e.push(`${at('type')}: {"display", "body", "scale"}`)
+      else {
+        for (const k of ['display', 'body', 'mono']) if (o.type[k] !== undefined) face(o.type[k], at(`type.${k}`), e)
+        if (o.type.scale !== undefined && !(Array.isArray(o.type.scale) && o.type.scale.every(x => isObj(x) && isNum(x.size)))) e.push(`${at('type.scale')}: [{"name", "size" (px)}]`)
+      }
+    }
+    html(o.sample, at('sample'), e)
+  })
+}
+
+function systemSheet(s, e) {
+  if (!isObj(s.tokens) && !Array.isArray(s.components)) e.push('tokens or components: a system shows at least one')
+  if (s.tokens !== undefined) {
+    if (!isObj(s.tokens)) e.push('tokens: an object of groups')
+    else {
+      if (s.tokens.color !== undefined) palette(s.tokens.color, 'tokens.color', e)
+      for (const k of ['space', 'radius', 'shadow', 'type', 'motion']) if (s.tokens[k] !== undefined && !Array.isArray(s.tokens[k])) e.push(`tokens.${k}: an array`)
+      ;(s.tokens.motion || []).forEach((m, i) => {
+        if (!isObj(m)) return e.push(`tokens.motion[${i}]: {"name", "duration", "easing"}`)
+        if (m.easing !== undefined) for (const x of easingErrors(m.easing)) e.push(`tokens.motion[${i}].${x}`)
+      })
+    }
+  }
+  if (s.themes !== undefined && !(isObj(s.themes) && Object.values(s.themes).every(isObj))) e.push('themes: {"light": {"--var": "value"}, "dark": {...}}')
+  if (s.components !== undefined) {
+    if (!Array.isArray(s.components)) e.push('components: an array')
+    else s.components.forEach((c, i) => {
+      if (!isObj(c) || !isStr(c.name) || !isStr(c.html)) e.push(`components[${i}]: {"name", "html", "css", "states"}`)
+      else if (c.states !== undefined && !(Array.isArray(c.states) && c.states.every(isStr))) e.push(`components[${i}].states: names such as default, hover, focus, active, disabled`)
+    })
+  }
+}
+
+function directionsSheet(s, e) {
+  options(s, e, 2, (o, p, e) => {
+    if (!isStr(o.name)) e.push(`${p}.name: required`)
+    if (!isStr(o.thesis)) e.push(`${p}.thesis: the visual thesis in one sentence`)
+    if (o.palette !== undefined && !(Array.isArray(o.palette) && o.palette.every(c => colour(isObj(c) ? c.value : c)))) e.push(`${p}.palette: colours, or {"name", "value"}`)
+    html(o.viewport, `${p}.viewport`, e)
+  })
+  if (s.canon !== undefined && !(s.options || []).some(o => o.id === s.canon)) e.push('canon: the id of one option')
+}
+
+function choiceSheet(s, e) {
+  if (!isStr(s.question)) e.push('question: required')
+  options(s, e, 2, (o, p, e) => {
+    if (!isStr(o.label)) e.push(`${p}.label: required`)
+    html(o.visual, `${p}.visual`, e)
+  })
+  if (s.multi !== undefined && typeof s.multi !== 'boolean') e.push('multi: true or false')
+}
+
+function shot(v, p, e) {
+  if (!isObj(v) || !(isStr(v.image) || isStr(v.html) || isStr(v.video))) e.push(`${p}: {"image"} (a file path), {"video"} or {"html", "css"}`)
+}
+
+function compareSheet(s, e) {
+  if (!Array.isArray(s.pairs) || !s.pairs.length) return e.push('pairs: [{"label", "before", "after"}]')
+  s.pairs.forEach((pr, i) => {
+    if (!isObj(pr)) return e.push(`pairs[${i}]: an object`)
+    shot(pr.before, `pairs[${i}].before`, e)
+    shot(pr.after, `pairs[${i}].after`, e)
+  })
+}
+
+function reportSheet(s, e) {
+  if (!Array.isArray(s.sections) || !s.sections.length) return e.push('sections: [{"title", "items"}]')
+  s.sections.forEach((sec, i) => {
+    if (!isObj(sec) || !isStr(sec.title) || !Array.isArray(sec.items)) return e.push(`sections[${i}]: {"title", "items": [...]}`)
+    sec.items.forEach((it, j) => {
+      if (typeof it === 'string') return
+      if (!isObj(it) || !isStr(it.label)) e.push(`sections[${i}].items[${j}]: a string, or {"label", "status", "detail", "file", "line"}`)
+      else if (it.status !== undefined && !STATUSES.includes(it.status)) e.push(`sections[${i}].items[${j}].status: one of ${STATUSES.join(', ')}`)
+    })
+  })
+}
