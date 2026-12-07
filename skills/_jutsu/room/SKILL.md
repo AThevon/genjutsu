@@ -18,8 +18,8 @@ What a sentence in a chat cannot do, the room does:
   bezier). The page is simple by default, for users who never wrote an easing: replay, slow
   motion, pick. **Technical details** (one switch, `d`) adds the curves, the timeline, the
   values, frame stepping, the onion skin and reduced motion.
-- **Variants share one clock.** Played together, or flipped in place (`f`, then `1 2 3`): the flip
-  lands on the same instant of the other take.
+- **Variants share one clock.** Played together; pointing at a take replays it alone; or one at
+  a time (`f`, then `1 2 3`), each take playing as it comes up.
 - **The user tunes, you read the numbers.** With Technical details on, dragging a bezier handle, a
   spring slider or a bar of the timeline records a tuned value with its old number:
   `lift duration 320 -> 280`. Most users never tune: their answer is a pick, a steer and notes.

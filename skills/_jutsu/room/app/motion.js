@@ -114,7 +114,7 @@
         h('span', { class: 'hint' }))
       v.stageEl = stage
       v.hint = stage.querySelector('.hint')
-      scrubIn.addEventListener('input', () => { pause(); const seg = v.schedule.segs.find(s => s.trigger === 'scroll'); if (seg) { S.T = seg.at + (scrubIn.value / 1000) * seg.len; apply() } })
+      scrubIn.addEventListener('input', () => { pause(); const seg = v.schedule.segs.find(s => s.trigger === 'scroll'); if (seg) { stopSolo(); S.T = seg.at + (scrubIn.value / 1000) * seg.len; apply() } })
       v.scrubIn = scrubIn
       v.curve = h('div', { class: `curve${ctx.locked() ? ' locked' : ''}`, 'data-note': `${multi ? `${o.name} · ` : ''}curve` })
       v.dope = h('div', { class: `dope${ctx.locked() ? ' locked' : ''}`, 'data-note': `${multi ? `${o.name} · ` : ''}timing` })
@@ -133,6 +133,8 @@
           h('div', { class: 'sec tech' }, h('h2', null, ctx.lang === 'fr' ? 'timeline' : 'timeline', h('span', { class: 'aside muted' }, ctx.lang === 'fr' ? 'tire une barre rouge pour régler, clique pour te placer' : 'drag a red bar to tune it, click anywhere to scrub')), v.dope),
           h('div', { class: 'sec tech' }, h('h2', null, ctx.lang === 'fr' ? 'les valeurs' : 'the numbers'), v.numbers))
       }
+      // pointing at a take replays its entrance, that take alone: the simplest way to see it again
+      ;(multi ? v.el : stage).addEventListener('pointerenter', () => replay(v))
       // pointer: a hover or press track answers the real pointer when the clock is still
       stage.addEventListener('pointerenter', () => { v.pointer = 'hover'; kick() })
       stage.addEventListener('pointerleave', () => { v.pointer = false; kick() })
@@ -410,7 +412,7 @@
         if (ev.target !== zone) return
         pause()
         zone.setPointerCapture(ev.pointerId)
-        const at = mv => { const r = zone.getBoundingClientRect(); S.T = clamp((mv.clientX - r.left) / r.width, 0, 1) * total; apply() }
+        const at = mv => { const r = zone.getBoundingClientRect(); stopSolo(); S.T = clamp((mv.clientX - r.left) / r.width, 0, 1) * total; apply() }
         at(ev)
         const up = () => { zone.removeEventListener('pointermove', at); zone.removeEventListener('pointerup', up) }
         zone.addEventListener('pointermove', at)
@@ -503,7 +505,7 @@
       apply()
     }
     function totals() { S.total = Math.max(1, ...views.map(v => v.schedule.total)) }
-    function apply() { views.forEach(v => applyView(v, Math.min(S.T, v.schedule.total + 1))) }
+    function apply() { views.forEach(v => { if (v.solo == null) applyView(v, Math.min(S.T, v.schedule.total + 1)) }) }
 
     function tick(now) {
       S.raf = 0
@@ -520,8 +522,15 @@
         again = S.playing
         apply()
       } else {
+        // a take replaying on its own clock, after the pointer came onto it
+        views.forEach(v => {
+          if (v.solo == null) return
+          v.solo += dt * S.speed
+          if (v.solo >= v.soloEnd) { v.solo = null; applyView(v, v.soloEnd) } else { applyView(v, v.solo); again = true }
+        })
         // the real pointer drives hover and press tracks while the clock is still
         views.forEach(v => {
+          if (v.solo != null) return
           const seg = v.schedule.segs.find(s => s.trigger === 'hover') || v.schedule.segs.find(s => s.trigger === 'press')
           if (!seg) return
           const want = v.pointer ? seg.span : 0
@@ -536,7 +545,20 @@
       if (again) kick()
     }
     function kick() { if (!S.raf) { S.last = performance.now(); S.raf = requestAnimationFrame(tick) } }
-    function play() { if (S.T >= S.total) S.T = 0; S.playing = true; S.loopWait = 0; syncPlay(); kick() }
+    function stopSolo() { views.forEach(v => { v.solo = null }) }
+    function play() { stopSolo(); if (S.T >= S.total) S.T = 0; S.playing = true; S.loopWait = 0; syncPlay(); kick() }
+    // the entrance of one take, again; a take with no entrance answers the pointer as before
+    function replay(v, again) {
+      if (S.playing || prefersReduced || (v.solo != null && !again)) return
+      const enter = v.schedule.segs.filter(s => s.trigger === 'enter')
+      // where hovering is the thing shown, the pointer tries the hover; the entrance replays from the button
+      if (!enter.length || (!again && v.schedule.segs.some(s => s.trigger === 'hover' || s.trigger === 'press'))) return
+      v.soloEnd = Math.max(...enter.map(s => s.at + s.len))
+      v.solo = 0
+      v.hoverT = 0
+      applyView(v, 0)
+      kick()
+    }
     function pause() { S.playing = false; syncPlay() }
     function toggle() { S.playing ? pause() : play() }
 
@@ -562,6 +584,7 @@
     onionB.classList.add('tech'); reducedB.classList.add('tech'); speedSeg.classList.add('tech')
     const flipB = multi && tog(fr ? 'Alterner sur place' : 'Swap in place', 'f', () => S.flip, v => setFlip(v))
     toolbar.append(...[playBtn, slowB, loopB, flipB, onionB, reducedB, speedSeg].filter(Boolean), h('span', { class: 'grow' }),
+      multi && h('span', { class: 'hintline simple-only' }, fr ? 'pointe une prise pour la revoir' : 'point at a take to see it again'),
       h('span', { class: 'hintline tech' }, fr ? '← → une image à la pause' : '← → one frame when paused'))
 
     const flipBar = h('div', { class: 'flipbar', style: { display: 'none' } })
@@ -574,12 +597,14 @@
     }
     function showFlip() {
       views.forEach((v, i) => { v.el.style.display = !S.flip || i === S.flipAt ? '' : 'none' })
+      // the take that comes up plays; while the clock runs, it lands on the same instant instead
+      if (S.flip && views[S.flipAt]) replay(views[S.flipAt], true)
       flipBar.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === S.flipAt)))
       apply()
     }
     if (multi) {
       options.forEach((o, i) => flipBar.append(h('button', { class: 'tog', 'aria-pressed': 'false', onclick: () => { S.flipAt = i; showFlip() } }, String.fromCharCode(65 + i))))
-      flipBar.append(h('span', { class: 'hintline', style: { marginLeft: '8px' } }, fr ? 'même instant, autre prise : 1 2 3 ou ← →' : 'same instant, another take: 1 2 3 or ← →'))
+      flipBar.append(h('span', { class: 'hintline', style: { marginLeft: '8px' } }, fr ? 'une prise à la fois : 1 2 3 ou ← →' : 'one take at a time: 1 2 3 or ← →'))
       el.insertBefore(flipBar, grid)
     }
 
@@ -608,7 +633,7 @@
       if (e.key === 'f' && multi) { flipB.click(); return true }
       if (S.flip && /^[1-8]$/.test(e.key) && options[Number(e.key) - 1]) { S.flipAt = Number(e.key) - 1; showFlip(); return false }
       if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && S.flip) { S.flipAt = (S.flipAt + (e.key === 'ArrowRight' ? 1 : options.length - 1)) % options.length; showFlip(); return true }
-      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !S.playing) { S.T = clamp(S.T + (e.key === 'ArrowRight' ? 1 : -1) * (1000 / 60), 0, S.total); apply(); return true }
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !S.playing) { stopSolo(); S.T = clamp(S.T + (e.key === 'ArrowRight' ? 1 : -1) * (1000 / 60), 0, S.total); apply(); return true }
       return false
     }
 

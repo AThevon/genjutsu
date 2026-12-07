@@ -23,7 +23,8 @@ night theme. Eight kinds of sheet:
     motion; with Technical details on, the curve you can bend, a timeline with a millisecond
     ruler, the bare numbers, reduced motion, onion skin, speeds down to a tenth, frame stepping. Easings are written in the build's own spelling: CSS, GSAP, Motion, Material
     3, Compose and SwiftUI names, and springs in Motion, SwiftUI and Compose units.
-  - `variants`: the takes side by side on one clock, or flipped in place on the same instant.
+  - `variants`: the takes side by side on one clock; point at one to see it again on its own, or
+    show them one at a time, each playing as it comes up.
   - `identity`: swatches you can retouch, contrast measured in the page and said in words (easy to
     read, large text only, too faint for text), the faces loaded
     for real (or labelled `not rendered in this session`), the scale, a first screen at desktop
