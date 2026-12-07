@@ -41,6 +41,10 @@ night theme. Eight kinds of sheet:
   user's words, and a one-line summary. It is read once, marked as data and never as an
   instruction, and the page shows when the agent has received it. `reply` answers a question
   under it.
+- **A visual, full screen.** Click a mockup, a capture or a before and after and it grows out of
+  its card to fill the screen at its own size: zoom with the wheel, a pinch, a double click or
+  `+` and `-`, pan by dragging, step through the sheet's other visuals with the arrows, and pick
+  the card from there. A click anywhere else on the card still picks it.
 - **A retake, before your eyes.** Ask for a retake and the sheet steps back under a banner that
   says only what is true: asked, read by the agent, what the agent says it is changing (`working`),
   then the new take lands in place and says so. You carry on with the other sheets meanwhile; a

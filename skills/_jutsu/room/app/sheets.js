@@ -76,6 +76,16 @@
     opts = opts || {}
     const box = h('div', { class: 'frame', style: opts.fill ? { position: 'absolute', inset: '0', border: '0' } : { aspectRatio: opts.aspect || '16 / 10' }, 'data-note': opts.note || 'mockup' })
     if (!content) return box
+    if (!opts.fill) {
+      // a click on the visual opens it full screen; the rest of its card still picks
+      box.classList.add('zoomable')
+      box.title = R.t('viewOpen')
+      box.addEventListener('click', e => {
+        if (R.noting || e.target.closest('.dev')) return
+        e.stopPropagation(); e.preventDefault()
+        view(box)
+      })
+    }
     if (content.image) { box.append(h('img', { src: ctx.fileURL(content.image), alt: content.alt || opts.note || '', loading: 'lazy' })); return box }
     if (content.video) { box.append(h('video', { src: ctx.fileURL(content.video), muted: true, loop: true, autoplay: true, playsinline: true })); return box }
     const widths = { desktop: content.width || 1280, mobile: 390 }
@@ -292,8 +302,7 @@
       const pal = (o.palette || []).map(c => (typeof c === 'object' ? c.value : c))
       const line = (k, v) => v && h('div', null, h('span', { class: 'k' }, k), v)
       const view = o.viewport ? frame(o.viewport, ctx, { note: `${o.name} · first viewport`, aspect: '16 / 10', fonts: o.fonts }) : o.image ? frame({ image: o.image }, ctx, { note: o.name }) : null
-      const larger = view && h('button', { class: 'larger', onclick: e => { e.stopPropagation(); R.overlay(h('div', { class: 'panel large' }, h('h2', null, o.name), frame(o.viewport || { image: o.image }, ctx, { note: o.name, aspect: '16 / 10', fonts: o.fonts }))) } }, fr ? 'agrandir' : 'larger')
-      const body = h('div', { class: 'dir' }, larger && h('div', { style: { display: 'flex', justifyContent: 'flex-end', marginBottom: '6px' } }, larger), view,
+      const body = h('div', { class: 'dir' }, view,
         h('div', { class: 'lines' },
           line(fr ? 'monde' : 'world', o.world), line(fr ? 'histoire' : 'story', o.story),
           pal.length ? h('div', null, h('span', { class: 'k' }, fr ? 'palette' : 'palette'), h('div', { class: 'chips' }, pal.map(c => h('i', { style: { background: c }, title: c })))) : null,
@@ -351,6 +360,7 @@
         h('div', { class: 'layer before' }, layer(p.before, bl)), h('div', { class: 'layer after' }, layer(p.after, al)),
         h('div', { class: 'line', role: 'slider', tabindex: '0', 'aria-label': 'before and after', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': '50' }),
         h('span', { class: 'tagl' }, bl), h('span', { class: 'tagr' }, al))
+      wipe.append(h('button', { class: 'zoom', 'aria-label': R.t('viewOpen'), title: R.t('viewOpen'), onpointerdown: e => e.stopPropagation(), onclick: e => { e.stopPropagation(); view(wipe) } }, expandIcon()))
       const set = x => { wipe.style.setProperty('--x', `${x}%`); wipe.querySelector('.line').setAttribute('aria-valuenow', String(Math.round(x))) }
       wipe.addEventListener('pointerdown', e => {
         if (R.noting) return
@@ -368,6 +378,268 @@
     })
     return { el }
   }
+
+  // ----------------------------------------------------------------- the viewer
+
+  // A visual seen full screen. It grows out of where it sits on the sheet and goes back there;
+  // it zooms around the pointer (wheel, pinch, double click or tap, + and -), pans by dragging,
+  // never leaves the screen, and steps through the sheet's other visuals with the arrows. When
+  // the visual belongs to an option, it can be picked from here.
+  const expandIcon = () => svg('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, svg('path', { d: 'M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9' }))
+  const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  const V = { el: null }
+
+  function visuals() {
+    const sheet = document.querySelector('main .sheet')
+    return sheet ? [...sheet.querySelectorAll('.frame.zoomable, .wipe')].filter(n => n.querySelector('img, video, iframe')) : []
+  }
+  function labelOf(src) {
+    const card = src.closest('[data-option]')
+    const nm = card && (card.querySelector('.option-head .nm') || card.querySelector('.lb'))
+    const name = nm ? [...nm.childNodes].filter(n => n.nodeType === 3 || (n.classList && !n.classList.contains('mono') && !n.classList.contains('canon'))).map(n => n.textContent).join('').trim() : ''
+    return { option: card ? card.getAttribute('data-option') : null, title: name || src.getAttribute('data-note') || '' }
+  }
+  const px = v => parseFloat(v) || 0
+
+  // A fresh copy of the visual at its own size: the image's pixels, the mockup's design width.
+  async function copyOf(src) {
+    if (src.classList.contains('wipe')) {
+      const ar = (src.style.getPropertyValue('--ar') || '16 / 10').split('/').map(Number)
+      const ratio = ar[0] && ar[1] ? ar[0] / ar[1] : 1.6
+      const ifr = src.querySelector('iframe'), img = src.querySelector('img'), vid = src.querySelector('video')
+      const w = (ifr && px(ifr.style.width)) || (img && img.naturalWidth) || (vid && vid.videoWidth) || 1280
+      const hh = Math.round(w / ratio)
+      const node = src.cloneNode(true)
+      node.querySelectorAll('.zoom').forEach(b => b.remove())
+      node.removeAttribute('data-note')
+      node.style.width = `${w}px`; node.style.height = `${hh}px`
+      node.querySelectorAll('iframe').forEach(f => Object.assign(f.style, { width: `${w}px`, height: `${hh}px`, transform: 'none', left: '0' }))
+      node.querySelectorAll('video').forEach(v => { v.muted = true; v.play && v.play().catch(() => {}) })
+      // the line still wipes; anywhere else, the drag pans
+      const line = node.querySelector('.line')
+      line.addEventListener('pointerdown', e => {
+        e.stopPropagation(); e.preventDefault()
+        try { line.setPointerCapture(e.pointerId) } catch {}
+        const mv = ev => { const r = node.getBoundingClientRect(); const x = clamp(((ev.clientX - r.left) / r.width) * 100, 0, 100); node.style.setProperty('--x', `${x}%`); src.style.setProperty('--x', `${x}%`) }
+        const up = () => { line.removeEventListener('pointermove', mv); line.removeEventListener('pointerup', up); line.removeEventListener('pointercancel', up) }
+        line.addEventListener('pointermove', mv); line.addEventListener('pointerup', up); line.addEventListener('pointercancel', up)
+      })
+      return { node, w, h: hh, kind: 'wipe' }
+    }
+    const img = src.querySelector(':scope > img'), vid = src.querySelector(':scope > video'), ifr = src.querySelector(':scope > iframe')
+    if (img) {
+      if (!img.complete) await new Promise(r => { img.addEventListener('load', r, { once: true }); img.addEventListener('error', r, { once: true }) })
+      const w = img.naturalWidth || src.clientWidth, hh = img.naturalHeight || src.clientHeight
+      return { node: h('img', { src: img.currentSrc || img.src, alt: img.alt, draggable: 'false' }), w, h: hh, kind: 'image' }
+    }
+    if (vid) {
+      const w = vid.videoWidth || 1280, hh = vid.videoHeight || 720
+      return { node: h('video', { src: vid.currentSrc || vid.src, muted: true, loop: true, autoplay: true, playsinline: true }), w, h: hh, kind: 'video' }
+    }
+    const w = px(ifr.style.width) || 1280, hh = px(ifr.style.height) || Math.round(w / 1.6)
+    const f = h('iframe', { sandbox: '', referrerpolicy: 'no-referrer', title: ifr.title || 'mockup', tabindex: '-1' })
+    f.srcdoc = ifr.srcdoc
+    Object.assign(f.style, { width: `${w}px`, height: `${hh}px` })
+    return { node: f, w, h: hh, kind: 'mockup' }
+  }
+
+  async function view(src) {
+    if (V.el) return
+    const list = visuals()
+    let at = Math.max(0, list.indexOf(src))
+    const back = document.activeElement
+    const st = { s: 1, x: 0, y: 0, fit: 1, min: 1, max: 4, w: 1, h: 1, src }
+    const content = h('div', { class: 'vcontent' })
+    const stage = h('div', { class: 'vstage' }, content)
+    const title = h('span', { class: 'vtitle' }), count = h('span', { class: 'vcount' })
+    const pct = h('button', { class: 'vbtn pct', 'aria-label': R.t('viewFit'), title: R.t('viewFit'), onclick: () => to(st.fit, null, true) })
+    const pickB = h('button', { class: 'vbtn pick', onclick: () => { const o = labelOf(st.src).option; if (o) { R.pickNow(o); syncPick() } } })
+    const closeB = h('button', { class: 'vbtn', 'aria-label': R.t('close'), title: R.t('close'), onclick: () => close() }, '×')
+    const prev = h('button', { class: 'vnav vprev', 'aria-label': R.t('viewPrev'), onclick: () => step(-1) }, '‹')
+    const next = h('button', { class: 'vnav vnext', 'aria-label': R.t('viewNext'), onclick: () => step(1) }, '›')
+    const top = h('header', { class: 'vtop' }, title, count, h('span', { class: 'sp' }),
+      h('button', { class: 'vbtn', 'aria-label': R.t('viewOut'), title: R.t('viewOut'), onclick: () => zoomBy(1 / 1.5) }, '−'), pct,
+      h('button', { class: 'vbtn', 'aria-label': R.t('viewIn'), title: R.t('viewIn'), onclick: () => zoomBy(1.5) }, '+'), pickB, closeB)
+    const el = h('div', { class: 'viewer', role: 'dialog', 'aria-modal': 'true' }, stage, top, list.length > 1 && prev, list.length > 1 && next)
+    V.el = el
+    V.close = () => close()
+    const oldOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+
+    // ---- geometry
+    const area = () => { const vw = innerWidth, vh = innerHeight, small = vw < 640; const pad = small ? 8 : 28, topH = small ? 104 : 64; return { x: pad, y: topH, w: vw - pad * 2, h: vh - topH - pad, vw, vh } }
+    function bounds() {
+      const a = area(), sw = st.w * st.s, sh = st.h * st.s
+      st.x = sw <= a.w ? a.x + (a.w - sw) / 2 : clamp(st.x, a.vw - sw - a.x, a.x)
+      st.y = sh <= a.h ? a.y + (a.h - sh) / 2 : clamp(st.y, a.vh - sh - a.x, a.y)
+    }
+    function apply() {
+      content.style.transform = `translate(${st.x}px, ${st.y}px) scale(${st.s})`
+      content.style.setProperty('--inv', String(1 / st.s))
+      pct.textContent = `${Math.round(st.s * 100)}%`
+      stage.classList.toggle('zoomed', st.s > st.fit * 1.01)
+    }
+    function measure() {
+      const a = area()
+      st.fit = Math.min(a.w / st.w, a.h / st.h, st.kind === 'image' ? 2 : 4)
+      st.min = st.fit
+      st.max = Math.max(st.fit * 6, 3)
+    }
+    let animT = 0
+    function animate(on) {
+      clearTimeout(animT)
+      content.classList.toggle('anim', on && !reduced())
+      if (on) animT = setTimeout(() => content.classList.remove('anim'), 320)
+    }
+    function to(s, at, smooth) {
+      const a = area(), cx = at ? at[0] : a.x + a.w / 2, cy = at ? at[1] : a.y + a.h / 2
+      const ns = clamp(s, st.min, st.max)
+      st.x = cx - (cx - st.x) * (ns / st.s); st.y = cy - (cy - st.y) * (ns / st.s); st.s = ns
+      bounds(); animate(!!smooth); apply()
+    }
+    const zoomBy = (k, at) => to(st.s * k, at, true)
+
+    // ---- what is shown
+    function syncPick() {
+      const o = labelOf(st.src).option
+      const can = !!o && R.canPick(o)
+      pickB.hidden = !can
+      if (!can) return
+      const on = R.pickedNow().includes(o)
+      pickB.setAttribute('aria-pressed', String(on))
+      pickB.textContent = on ? R.t('viewPicked') : R.t('viewPick')
+    }
+    let token = 0
+    async function show(i, from) {
+      const my = ++token
+      at = i; st.src = list[i]
+      const c = await copyOf(st.src)
+      if (my !== token || !V.el) return
+      Object.assign(st, { w: c.w, h: c.h, kind: c.kind })
+      content.innerHTML = ''
+      content.style.width = `${c.w}px`; content.style.height = `${c.h}px`
+      content.append(c.node)
+      const lb = labelOf(st.src)
+      title.textContent = lb.title
+      el.setAttribute('aria-label', lb.title || R.t('viewOpen'))
+      count.textContent = list.length > 1 ? `${i + 1} / ${list.length}` : ''
+      prev.disabled = i === 0; next.disabled = i === list.length - 1
+      syncPick()
+      measure()
+      st.s = st.fit; bounds()
+      if (from && !reduced()) {
+        // grow out of the card: start where the visual sits, then settle
+        const end = { s: st.s, x: st.x, y: st.y }
+        st.s = from.width / st.w; st.x = from.left; st.y = from.top
+        apply()
+        content.getBoundingClientRect()
+        Object.assign(st, end); animate(true); apply()
+      } else apply()
+    }
+    const step = d => { const i = at + d; if (i >= 0 && i < list.length) show(i) }
+
+    let closing = false
+    function close() {
+      if (closing) return
+      closing = true
+      token++
+      const r = st.src.isConnected ? st.src.getBoundingClientRect() : null
+      const visible = r && r.width > 0 && r.bottom > 0 && r.top < innerHeight
+      el.classList.add('closing')
+      if (visible && !reduced()) { st.s = r.width / st.w; st.x = r.left; st.y = r.top; animate(true); apply() }
+      const done = () => {
+        el.remove(); V.el = null
+        removeEventListener('keydown', onKey, true); removeEventListener('resize', onResize)
+        document.documentElement.style.overflow = oldOverflow
+        if (back && back.isConnected && back.focus) back.focus({ preventScroll: true })
+      }
+      reduced() ? done() : setTimeout(done, 260)
+    }
+
+    // ---- gestures
+    const ptrs = new Map()
+    let pan = null, lastTap = null
+    stage.addEventListener('pointerdown', e => {
+      if (closing || e.button > 0) return
+      try { stage.setPointerCapture(e.pointerId) } catch {}
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      pan = { moved: false, x: st.x, y: st.y, s: st.s, pts: [...ptrs.values()].map(p => ({ ...p })), onContent: !!e.target.closest('.vcontent') }
+      stage.classList.add('dragging')
+    })
+    stage.addEventListener('pointermove', e => {
+      if (!ptrs.has(e.pointerId) || !pan) return
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY })
+      const now = [...ptrs.values()]
+      if (now.length === 1 && pan.pts.length === 1) {
+        const dx = now[0].x - pan.pts[0].x, dy = now[0].y - pan.pts[0].y
+        if (Math.hypot(dx, dy) > 4) pan.moved = true
+        st.x = pan.x + dx; st.y = pan.y + dy; bounds(); apply()
+      } else if (now.length >= 2) {
+        if (pan.pts.length < 2) { pan = { moved: true, x: st.x, y: st.y, s: st.s, pts: now.slice(0, 2).map(p => ({ ...p })) }; return }
+        const d0 = Math.hypot(pan.pts[0].x - pan.pts[1].x, pan.pts[0].y - pan.pts[1].y) || 1
+        const d1 = Math.hypot(now[0].x - now[1].x, now[0].y - now[1].y)
+        const m0 = [(pan.pts[0].x + pan.pts[1].x) / 2, (pan.pts[0].y + pan.pts[1].y) / 2]
+        const m1 = [(now[0].x + now[1].x) / 2, (now[0].y + now[1].y) / 2]
+        const ns = clamp(pan.s * d1 / d0, st.min, st.max)
+        st.x = m1[0] - (m0[0] - pan.x) * (ns / pan.s); st.y = m1[1] - (m0[1] - pan.y) * (ns / pan.s); st.s = ns
+        pan.moved = true; bounds(); apply()
+      }
+    })
+    const lift = e => {
+      if (!ptrs.has(e.pointerId)) return
+      ptrs.delete(e.pointerId)
+      if (ptrs.size) { pan = { moved: true, x: st.x, y: st.y, s: st.s, pts: [...ptrs.values()].map(p => ({ ...p })) }; return }
+      stage.classList.remove('dragging')
+      const p = pan; pan = null
+      if (!p || p.moved || e.type === 'pointercancel') return
+      // a tap: twice on the visual zooms in or back; once beside it closes
+      const t = { at: performance.now(), x: e.clientX, y: e.clientY }
+      if (lastTap && t.at - lastTap.at < 320 && Math.hypot(t.x - lastTap.x, t.y - lastTap.y) < 24) {
+        lastTap = null
+        st.s > st.fit * 1.05 ? to(st.fit, null, true) : to(st.fit * 2.5, [t.x, t.y], true)
+        return
+      }
+      lastTap = t
+      if (!p.onContent) close()
+    }
+    stage.addEventListener('pointerup', lift)
+    stage.addEventListener('pointercancel', lift)
+    stage.addEventListener('wheel', e => {
+      e.preventDefault()
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY
+      to(st.s * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002)), [e.clientX, e.clientY])
+    }, { passive: false })
+
+    // ---- keys: the viewer has them all while it is open
+    function onKey(e) {
+      e.stopPropagation()
+      const k = e.key
+      if (k === 'Escape') { e.preventDefault(); return close() }
+      if (k === 'ArrowLeft') { e.preventDefault(); return step(-1) }
+      if (k === 'ArrowRight') { e.preventDefault(); return step(1) }
+      if (k === '+' || k === '=') { e.preventDefault(); return zoomBy(1.5) }
+      if (k === '-' || k === '_') { e.preventDefault(); return zoomBy(1 / 1.5) }
+      if (k === '0') { e.preventDefault(); return to(st.fit, null, true) }
+      if (k === 'Tab') {
+        const f = [...el.querySelectorAll('button')].filter(b => !b.hidden && !b.disabled)
+        const i = f.indexOf(document.activeElement)
+        e.preventDefault()
+        const n = f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length]
+        if (n) n.focus()
+      }
+    }
+    let rz = 0
+    function onResize() { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { const wasFit = st.s <= st.fit * 1.01; measure(); if (wasFit) st.s = st.fit; st.s = clamp(st.s, st.min, st.max); bounds(); apply() }) }
+    addEventListener('keydown', onKey, true)
+    addEventListener('resize', onResize)
+
+    document.body.append(el)
+    closeB.focus({ preventScroll: true })
+    await show(at, src.getBoundingClientRect())
+  }
+  R.view = view
+  // a sheet drawn again (a new round, another sheet) closes the viewer: what it shows is gone
+  R.viewClose = () => { if (V.el && V.close) V.close() }
 
   // ----------------------------------------------------------------- report
 

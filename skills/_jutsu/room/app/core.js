@@ -109,6 +109,8 @@
       takeLong: 'This takes longer than usual. The take still lands here when it is ready; you can carry on elsewhere.',
       takeCancel: 'Cancel the request', takeLetGo: 'Show the current take', takeArrived: 'New take', takeToast: 'The new take of "{x}" is here', see: 'See it',
       cutWorking: 'new take on its way', askWorking: 'the agent is answering',
+      viewOpen: 'See it full screen', viewFit: 'Fit to the screen', viewIn: 'Zoom in', viewOut: 'Zoom out', viewPrev: 'Previous', viewNext: 'Next',
+      viewPick: 'Pick this one', viewPicked: 'Picked',
     },
     fr: {
       cuts: 'Feuilles', listening: "L'agent écoute", busy: "L'agent travaille : il lira ta réponse en revenant",
@@ -128,6 +130,8 @@
       takeLong: "Ça prend plus longtemps que d'habitude. La prise arrivera ici dès qu'elle est prête ; tu peux continuer ailleurs.",
       takeCancel: 'Annuler la demande', takeLetGo: 'Revoir la prise actuelle', takeArrived: 'Nouvelle prise', takeToast: 'La nouvelle prise de « {x} » est là', see: 'Voir',
       cutWorking: 'nouvelle prise en cours', askWorking: "l'agent répond",
+      viewOpen: 'Voir en plein écran', viewFit: "Ajuster à l'écran", viewIn: 'Zoomer', viewOut: 'Dézoomer', viewPrev: 'Précédent', viewNext: 'Suivant',
+      viewPick: 'Choisir celle-ci', viewPicked: 'Choisie',
     },
   }
   let lang = 'en'
@@ -173,6 +177,13 @@
     const w = R.working[s.id]
     return { a, kind: a.action, read: !!a.consumed, readAt: typeof a.consumed === 'string' ? a.consumed : a.at, working: w && w.at >= a.at ? w : null }
   }
+  // the viewer picks from full screen, by the same rules as a click on the card
+  R.canPick = id => {
+    const s = sheetById(R.current)
+    return !!(s && id && askOf(s) === 'pick' && !isLocked(s.id) && !awaitingTake(s) && (s.options || []).some(o => o.id === id) && (s.kind === 'choice' || s.options.length > 1))
+  }
+  R.pickNow = id => { const s = sheetById(R.current); if (s && R.canPick(id)) makeCtx(s).pick(id, s.kind === 'choice' && !!s.multi) }
+  R.pickedNow = () => (R.current ? draft(R.current).pick : [])
   function awaitingTake(s) { return (pendingOf(s) || {}).kind === 'retake' }
   // the server's clock, so "nobody reads" and "it runs long" hold when the browser is on another machine
   function serverNow() { return Date.now() + (R.skew || 0) }
@@ -290,6 +301,7 @@
 
   function renderSheet() {
     const s = sheetById(R.current)
+    if (R.viewClose) R.viewClose()
     els.main.innerHTML = ''
     noting(false)
     if (!s) { els.main.append(h('div', { class: 'sheet' }, h('p', { class: 'muted' }, t('nothing')))); R.instance = null; return }
