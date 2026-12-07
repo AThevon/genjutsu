@@ -230,13 +230,13 @@ html.room[data-theme="dark"] .stamp{mix-blend-mode:normal}
 .mo-grid.cols{grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr))}
 .mo-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:14px}
 .option{background:var(--white);border:var(--hair);border-radius:var(--r-lg);box-shadow:var(--lift);display:flex;flex-direction:column;min-width:0;overflow:hidden;
-  transition:border-color var(--d-ui) var(--e-out),box-shadow var(--d-ui) var(--e-out)}
-.option:hover{box-shadow:var(--lift-hi)}
+  transition:border-color var(--d-ui) var(--e-out),box-shadow var(--d-ui) var(--e-out),background-color var(--d-ui) var(--e-out)}
+.option:hover{box-shadow:var(--lift-hi);border-color:rgba(var(--graphite),.28);background:color-mix(in srgb,rgb(var(--graphite)) 2.5%,var(--white))}
+.option.picked:hover{border-color:var(--red)}
 .option{cursor:pointer}
 .option .frame iframe{pointer-events:none}
 .option-head:focus-visible{outline-offset:-3px;border-radius:var(--r-lg) var(--r-lg) 0 0}
 .option-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:14px 16px 12px;text-align:left;width:100%}
-.option-head:hover{background:var(--wash)}
 .letter{position:relative;width:34px;height:34px;display:grid;place-items:center;font-family:var(--mono);font-size:15px}
 .letter svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);max-width:none;overflow:visible;pointer-events:none}
 .letter svg path{fill:none;stroke:var(--red);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:140;stroke-dashoffset:140}
