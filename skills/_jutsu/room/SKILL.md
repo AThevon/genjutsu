@@ -106,7 +106,9 @@ node "$SKILL_BASE/room/scripts/room.mjs" wait thesis --timeout 3000
 
 Otherwise run it in the foreground with the default timeout (540 seconds), and run it again while
 it exits 3. `wait` exits 0 with the answer as JSON on stdout, 4 when the room stopped or the user
-left the sheet without answering, 2 when no room is open.
+left the sheet without answering, 2 when no room is open, 6 when a newer `wait` on the same sheet
+took over: that one carries the answer, so do not run this one again. An answer belongs to the
+round it was given on: redrawing a sheet sets aside what nobody had read yet.
 
 **When the user answers in the conversation instead**, their message is the answer: act on it,
 and do not wait on that sheet again. A background `wait` still running can be left to time out.

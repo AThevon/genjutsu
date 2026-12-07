@@ -305,14 +305,14 @@
       else if (a.action === 'retake') line = `${t('sendRetake')}${a.steer ? ` (${a.steer})` : ''}${a.text ? `: ${a.text}` : ''}`
       else if (a.action === 'ask') line = a.text || ''
       else if (a.action === 'leave') line = t('leave')
-      items.push({ at: a.at, who: 'you', text: line, pending: !a.consumed })
+      items.push({ at: a.at, who: 'you', text: a.stale ? `${line} (${lang === 'fr' ? 'tour précédent, non transmis' : 'previous round, not passed on'})` : line, pending: !a.consumed, stale: a.stale })
     }
     for (const r of R.replies[s.id] || []) items.push({ at: r.at, who: 'agent', text: r.text })
     if (!items.length) return h('div')
     items.sort((a, b) => String(a.at).localeCompare(String(b.at)))
     return h('section', { class: 'thread' }, h('h2', null, t('thread')),
       items.map(it => h('div', { class: `msgline ${it.who}` }, h('span', { class: 'who' }, t(it.who)),
-        h('span', { class: `what${it.pending && R.mode === 'live' ? ' pending' : ''}` }, it.text, it.pending && R.mode === 'live' ? ` (${t('waiting')})` : ''))))
+        h('span', { class: `what${(it.pending || it.stale) && R.mode === 'live' ? ' pending' : ''}` }, it.text, it.pending && R.mode === 'live' ? ` (${t('waiting')})` : ''))))
   }
   function optName(s, id) {
     const o = (s.options || []).find(o => o.id === id)
@@ -419,7 +419,7 @@
 
   function buildAnswer(s, action) {
     const d = draft(s.id)
-    const a = { sheet: s.id, action }
+    const a = { sheet: s.id, action, round: s.round || 1 }
     if (action === 'seal' && d.pick.length) a.pick = s.kind === 'choice' && s.multi ? d.pick.slice() : d.pick[0]
     if (action === 'retake' && d.pick.length) a.pick = d.pick[0]
     if (d.tuned.size && action !== 'ask') a.tuned = Array.from(d.tuned.values())
@@ -438,6 +438,8 @@
     if (R.mode === 'static') return showCopy(s, a)
     try {
       const r = await fetch('api/answer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(a) })
+      // the agent redrew the sheet meanwhile: show the new round, the answer was not taken
+      if (r.status === 409) { await refresh(); return }
       if (!r.ok) throw new Error(await r.text())
     } catch (e) {
       return showCopy(s, a, String(e.message || e))
