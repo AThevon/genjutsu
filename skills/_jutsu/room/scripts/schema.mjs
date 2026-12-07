@@ -205,6 +205,8 @@ function choiceSheet(s, e) {
     html(o.visual, `${p}.visual`, e)
   })
   if (s.multi !== undefined && typeof s.multi !== 'boolean') e.push('multi: true or false')
+  if (s.other !== undefined && typeof s.other !== 'boolean') e.push('other: true or false (the free answer the page adds last; false to leave it out)')
+  if (Array.isArray(s.options) && s.options.some(o => isObj(o) && o.id === '_other')) e.push('options: the id "_other" is the free answer\'s own')
 }
 
 function shot(v, p, e) {

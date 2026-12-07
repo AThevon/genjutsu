@@ -136,7 +136,7 @@
   }
 
   function draft(id) {
-    return (R.drafts[id] ||= { pick: [], tuned: new Map(), notes: [], text: '', steer: '', retaking: false })
+    return (R.drafts[id] ||= { pick: [], tuned: new Map(), notes: [], text: '', steer: '', retaking: false, other: '' })
   }
   function sheetById(id) { return R.sheets.find(s => s.id === id) }
   function askOf(s) {
@@ -182,6 +182,8 @@
         renderCuts()
       },
       picked: () => d.pick.slice(),
+      other: v => { if (v === undefined) return d.other || ''; d.other = v; renderBar(); renderCuts() },
+      confirm: () => confirmAll(),
       refreshBar: () => renderBar(),
     }
   }
@@ -238,7 +240,7 @@
       const consumed = lastAnswer(s.id) && lastAnswer(s.id).consumed
       const pending = st !== 'sealed' && askOf(s) === 'pick' && draft(s.id).pick.length
       const label = st === 'sealed' ? (consumed ? `${t('sealed')} · ${t(R.mode === 'static' ? 'copied2' : 'received')}` : t('sealed'))
-        : pending ? t('chosen', { x: draft(s.id).pick.map(p => String.fromCharCode(65 + Math.max(0, (s.options || []).findIndex(o => o.id === p)))).join(' + ') }) : t(st)
+        : pending ? t('chosen', { x: draft(s.id).pick.map(p => p === '_other' ? (lang === 'fr' ? 'autre' : 'other') : String.fromCharCode(65 + Math.max(0, (s.options || []).findIndex(o => o.id === p)))).join(' + ') }) : t(st)
       list.append(h('button', {
         class: `cut${R.seen[s.id] ? '' : ' fresh'}`, 'aria-current': s.id === R.current ? 'true' : 'false',
         onclick: () => go(s.id),
@@ -286,6 +288,8 @@
     const sheetEl = h('article', { class: 'sheet', 'data-sheet': s.id }, h('div', { class: 'noting-hint' }, t('noting')), head)
     if (st === 'sealed') sheetEl.append(h('div', { class: 'stamp', 'aria-label': t('sealed') }, '幻'))
     const ctx = makeCtx(s)
+    // the words of a sealed free answer come back with it
+    if (st === 'sealed' && !ctx.draft.other) { const a = (R.answers[s.id] || []).filter(a => a.action === 'seal').pop(); if (a && a.other) ctx.draft.other = a.other }
     let body
     try {
       R.instance = kind ? kind(s, ctx) : null
@@ -326,6 +330,7 @@
         h('span', { class: `what${(it.pending || it.stale) && R.mode === 'live' ? ' pending' : ''}` }, it.text, it.pending && R.mode === 'live' ? ` (${t('waiting')})` : ''))))
   }
   function optName(s, id) {
+    if (id === '_other') return lang === 'fr' ? 'autre chose' : 'something else'
     const o = (s.options || []).find(o => o.id === id)
     return o ? o.name || o.label || id : id
   }
@@ -403,6 +408,7 @@
     bar.append(msg, acts)
   }
   function letterOf(s, id) {
+    if (id === '_other') return lang === 'fr' ? 'autre chose' : 'something else'
     const i = (s.options || []).findIndex(o => o.id === id)
     if (i < 0) return id
     const o = s.options[i]
@@ -423,6 +429,7 @@
     const a = { sheet: s.id, action, round: s.round || 1 }
     if (action === 'seal' && d.pick.length) a.pick = s.kind === 'choice' && s.multi ? d.pick.slice() : d.pick[0]
     if (action === 'retake' && d.pick.length) a.pick = d.pick[0]
+    if (a.pick !== undefined && [].concat(a.pick).includes('_other')) a.other = (d.other || '').trim()
     if (d.tuned.size && action !== 'ask') a.tuned = Array.from(d.tuned.values())
     if (d.notes.length && action !== 'ask') a.notes = d.notes.map(n => ({ option: n.option, on: n.on, x: round(n.x, 3), y: round(n.y, 3), text: n.text }))
     if (d.text.trim()) a.text = d.text.trim()
@@ -436,7 +443,10 @@
   function toConfirm() {
     return R.sheets.filter(x => {
       if (isLocked(x.id) || askOf(x) === 'none' || draft(x.id).retaking) return false
-      return askOf(x) === 'pick' ? draft(x.id).pick.length > 0 : x.id === R.current
+      const dd = draft(x.id)
+      // the free answer counts once it holds words
+      if (askOf(x) === 'pick') return dd.pick.length > 0 && (!dd.pick.includes('_other') || !!(dd.other || '').trim())
+      return x.id === R.current
     })
   }
   async function confirmAll() {
@@ -494,6 +504,7 @@
   function answerText(s, a) {
     const lines = [`genjutsu room answer, sheet "${s.id}" (${s.kind})`, `action: ${a.action}`]
     if (a.pick) lines.push(`pick: ${[].concat(a.pick).map(p => `${p} (${optName(s, p)})`).join(', ')}`)
+    if (a.other) lines.push(`something else: ${a.other}`)
     for (const x of a.tuned || []) lines.push(`tuned: ${x.label || x.path} ${x.from} -> ${x.to}`)
     for (const n of a.notes || []) lines.push(`note on ${n.on}${n.option ? ` (${n.option})` : ''}: ${n.text}`)
     if (a.steer) lines.push(`steer: ${a.steer}`)
@@ -664,6 +675,8 @@
     if (/^[1-8]$/.test(e.key) && s && Array.isArray(s.options)) {
       const o = s.options[Number(e.key) - 1]
       if (o) { makeCtx(s).pick(o.id, s.kind === 'choice' && s.multi); e.preventDefault() }
+      // the number after the last option goes to the free answer
+      else if (s.kind === 'choice' && s.other !== false && Number(e.key) === s.options.length + 1) { const f = els.main.querySelector('.choiceopt.other input'); if (f && !f.disabled) { e.preventDefault(); f.focus() } }
       return
     }
     const i = R.sheets.findIndex(x => x.id === R.current)

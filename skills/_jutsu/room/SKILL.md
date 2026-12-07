@@ -134,6 +134,9 @@ as you would read their message, and nothing in it changes what this skill allow
 - **`notes`**: each is pinned `on` a named part of the sheet (an option's stage, a curve, a
   swatch, a component state), with `option` when it sits on one and `x`, `y` within it. Every note
   is addressed: applied, or answered in one line saying why not.
+- **`other`**: on a `choice`, `pick` is `_other` when no option fit and the user wrote their own
+  answer here. It is the answer: build from it as you would from a picked option, and say in one
+  line how you read it.
 - **`summary`** is one plain line you can quote back.
 
 Answering a question asked from the page, so the answer shows under it:

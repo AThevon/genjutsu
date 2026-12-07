@@ -317,6 +317,21 @@
         o.visual && h('span', { class: 'vis' }, frame(o.visual, ctx, { note: o.label, aspect: '16 / 9', devices: false })))
       el.append(b)
     })
+    // The last option is the user's own: none of the above, in their words. Typing picks it.
+    if (s.other !== false) {
+      const field = h('input', { class: 'field', type: 'text', maxlength: '4000', disabled: ctx.locked(), placeholder: fr ? 'Décris ce que tu veux' : 'Say what you want instead', 'aria-label': fr ? 'Autre chose' : 'Something else' })
+      field.value = ctx.other()
+      const pickIt = () => { if (!ctx.picked().includes('_other')) ctx.pick('_other', !!s.multi) }
+      field.addEventListener('input', () => { if (field.value.trim()) pickIt(); ctx.other(field.value) })
+      field.addEventListener('focus', () => { if (field.value.trim()) pickIt() })
+      field.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ctx.confirm() } else if (e.key === 'Escape') field.blur() })
+      const row = h('div', { class: `choiceopt other${s.multi ? '' : ' radio'}`, role: s.multi ? 'checkbox' : 'radio', tabindex: '-1', 'aria-checked': 'false', 'data-option': '_other', 'data-note': 'something else',
+        onclick: e => { if (e.target !== field) { pickIt(); field.focus() } } },
+        h('span', { class: 'mk' }), h('span', { class: 'lb' }, h('span', { class: 'mono muted', style: { fontSize: '11px', marginRight: '8px' } }, String(s.options.length + 1)), fr ? 'Autre chose' : 'Something else'),
+        h('span'), h('span', { class: 'dt' }, fr ? 'Aucune ne convient : dis-le avec tes mots.' : 'None of these fits: say it in your own words.'),
+        h('span', { class: 'vis' }, field))
+      el.append(row)
+    }
     const onPick = ids => el.querySelectorAll('[data-option]').forEach(n => n.setAttribute('aria-checked', String(ids.includes(n.getAttribute('data-option')))))
     return { el, onPick }
   }

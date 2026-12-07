@@ -732,6 +732,7 @@ function cleanAnswer(a) {
   if (a.pick !== undefined) out.pick = Array.isArray(a.pick) ? a.pick.slice(0, 40).map(x => str(x, 200)) : str(a.pick, 200)
   if (a.text !== undefined) out.text = str(a.text, 8000)
   if (a.steer !== undefined) out.steer = str(a.steer, 200)
+  if (a.other !== undefined) out.other = str(a.other, 4000)
   const objs = list => list.filter(x => x && typeof x === 'object' && !Array.isArray(x))
   if (Array.isArray(a.tuned)) out.tuned = objs(a.tuned).slice(0, 200).map(t => ({ option: str(t.option, 200), path: str(t.path, 300), label: str(t.label, 300), from: t.from, to: t.to }))
     .map(t => ({ ...t, from: typeof t.from === 'number' || typeof t.from === 'string' ? t.from : String(t.from), to: typeof t.to === 'number' || typeof t.to === 'string' ? t.to : String(t.to) }))
@@ -748,7 +749,7 @@ function cleanAnswer(a) {
 function answerForAgent(state, id, a) {
   const sheet = state.sheets.find(s => s.id === id)
   const opts = sheet && Array.isArray(sheet.options) ? sheet.options : []
-  const name = pid => { const o = opts.find(o => o.id === pid); return o ? (o.name || o.label || pid) : pid }
+  const name = pid => { if (pid === '_other') return `something else: ${a.other || ''}`; const o = opts.find(o => o.id === pid); return o ? (o.name || o.label || pid) : pid }
   const picks = a.pick === undefined ? [] : [].concat(a.pick)
   const parts = []
   if (a.action === 'seal') parts.push(picks.length ? `sealed ${picks.map(p => `"${name(p)}"`).join(', ')}` : 'sealed as shown')

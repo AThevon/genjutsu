@@ -140,8 +140,11 @@ component's root: write every state selector both ways, `.btn:is(:hover,[data-st
 ## choice
 
 `question`, then `options`, two to eight, each `{"id", "label", "detail", "recommended", "visual"}`;
-`visual` is `{"html", "css"}` or `{"image"}`. `multi: true` lets the user pick several. Use a
-choice when the answer is something to look at; a plain question stays in the conversation.
+`visual` is `{"html", "css"}` or `{"image"}`. `multi: true` lets the user pick several. The page
+adds a last option of its own, "Something else", a field where the user answers in their words
+when none fits; `other: false` leaves it out (a choice that really is closed). The id `_other` is
+reserved for it. Use a choice when the answer is something to look at; a plain question stays in
+the conversation.
 
 ## compare
 
@@ -173,4 +176,6 @@ report's own section names: Files, Checks, Assumptions, Modules not loaded, what
 }
 ```
 
-`pick` is an id, or a list when the choice is `multi`. Fields with nothing in them are left out.
+`pick` is an id, or a list when the choice is `multi`. When the user wrote their own answer,
+`pick` is (or holds) `_other` and `other` holds their words. Fields with nothing in them are left
+out.

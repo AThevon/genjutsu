@@ -401,6 +401,9 @@ html.room[data-theme="dark"] .stamp{mix-blend-mode:normal}
 .choiceopt .rec{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--white));border-radius:999px;padding:3px 10px;white-space:nowrap}
 .choiceopt .vis{grid-column:2/-1;margin-top:6px}
 .choiceopt .vis .frame{aspect-ratio:16/9;max-width:520px}
+.choiceopt.other{cursor:text}
+.choiceopt.other .field{max-width:640px}
+.choiceopt.other .field:disabled{opacity:1;background:transparent;border-color:transparent;padding-left:0;color:rgb(var(--graphite))}
 
 /* compare: a wipe between before and after */
 .wipe{max-width:min(100%,calc(70vh * 1.78));position:relative;border:var(--hair);border-radius:var(--r-lg);box-shadow:var(--lift);overflow:hidden;background:var(--white);user-select:none;touch-action:none;aspect-ratio:var(--ar,16/10)}
