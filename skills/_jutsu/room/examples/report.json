@@ -1,6 +1,7 @@
 {
   "id": "report",
   "kind": "report",
+  "lang": "en",
   "skill": "cast",
   "title": "Done: the pricing cards",
   "verdict": "The three pricing cards rise in once, lift 4px on a spring under the pointer, and press for 90ms on click. Reduced motion keeps a 160ms fade and nothing else.",

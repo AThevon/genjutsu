@@ -1,6 +1,7 @@
 {
   "id": "direction",
   "kind": "directions",
+  "lang": "en",
   "skill": "bunshin",
   "title": "A direction for the bike co-op",
   "question": "Three directions for the whole site. Each card holds its motion and its allowed patterns. Pick one, or ask for a retake with a word.",

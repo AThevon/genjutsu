@@ -1,6 +1,7 @@
 {
   "id": "identity",
   "kind": "identity",
+  "lang": "en",
   "skill": "paint",
   "title": "Two looks for the seed library",
   "thesis": "A lending library for seeds: you borrow a packet in spring and bring some back in autumn, so the site should read like the packets and the ledger that track them.",

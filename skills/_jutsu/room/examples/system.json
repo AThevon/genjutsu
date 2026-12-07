@@ -1,6 +1,7 @@
 {
   "id": "system",
   "kind": "system",
+  "lang": "en",
   "skill": "paint",
   "title": "The seed library's design system",
   "thesis": "Packet and ledger, as tokens: one green for actions, ochre only for counts, square corners, and one motion beat of 180ms for every state change.",

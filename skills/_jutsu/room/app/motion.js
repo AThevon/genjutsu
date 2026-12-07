@@ -468,7 +468,11 @@
         const r = e.tr.reduced
         if (r === 'instant') return fr ? 'instantané' : 'instant'
         if (r === 'same') return fr ? 'identique' : 'same'
-        if (r && typeof r === 'object') return Object.entries(r).map(([k, val]) => `${k}: ${typeof val === 'object' ? JSON.stringify(val) : val}`).join(', ')
+        if (r && typeof r === 'object') {
+          const fmtObj = o => Object.entries(o || {}).map(([k, val]) => `${k}: ${val}`).join('; ')
+          const move = r.keyframes ? r.keyframes.map(fmtObj).join('  →  ') : (r.from || r.to) ? `${fmtObj(r.from) || '(as is)'}  →  ${fmtObj(r.to) || '(as is)'}` : ''
+          return [move, r.duration !== undefined ? `${r.duration}ms` : ''].filter(Boolean).join(', ')
+        }
         return h('span', { class: 'warn' }, fr ? 'manquant' : 'missing')
       }
       v.numbers.innerHTML = ''

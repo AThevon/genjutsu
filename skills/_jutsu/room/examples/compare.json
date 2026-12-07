@@ -1,6 +1,7 @@
 {
   "id": "before-after",
   "kind": "compare",
+  "lang": "en",
   "skill": "cast",
   "title": "The pricing section, before and after",
   "note": "Drawn as the code now renders, at rest. Drag the blue line.",

@@ -2,6 +2,64 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## v4.3.0 - 2026-12-07
+
+genjutsu gets a room of its own. Until now a thesis was shown on a page written for the occasion,
+or in a sentence, and the answer came back as a message. The room is one page per project, open
+in your browser for the whole run, where every proposal lands as a sheet and is answered on the
+sheet: the motion performed on one clock, slowed to a tenth or stepped frame by frame, the curve
+you can bend, the values you can drag, notes pinned where they apply, and a seal. What you tuned
+comes back to the agent as numbers, with the value they replaced.
+
+### Added
+
+- **The room** (`skills/_jutsu/room`): a module, a server with no dependency (`room.mjs`, Node 18
+  or later) and the page it serves, drawn as an animator's production sheet. Eight kinds of sheet:
+  - `motion`: the interaction thesis performed on a stage (nine presets, or the project's own
+    markup cut down to what moves), each track's curve plotted from the easing the build will use
+    (a GSAP ease or a spring is sampled into CSS `linear()`, never approximated), a dope sheet with
+    a millisecond ruler, the bare numbers, reduced motion, onion skin, speeds down to a tenth,
+    frame stepping. Easings are written in the build's own spelling: CSS, GSAP, Motion, Material
+    3, Compose and SwiftUI names, and springs in Motion, SwiftUI and Compose units.
+  - `variants`: the takes side by side on one clock, or flipped in place on the same instant.
+  - `identity`: swatches you can retouch, contrast ratios measured in the page, the faces loaded
+    for real (or labelled `not rendered in this session`), the scale, a first screen at desktop
+    and mobile width.
+  - `system`: every token category, each component in every state, light and dark side by side.
+  - `directions`: bunshin's direction cards without Impeccable, the category's default shown for
+    contrast.
+  - `choice`, `compare` (a wipe between before and after) and `report` (the final report, so the
+    room holds the whole run).
+- **Answers as data.** `wait` returns the action (seal, retake with a steer, ask, leave), the pick,
+  the tuned values with their path in the sheet, the pinned notes with what they sit on, the
+  user's words, and a one-line summary. It is read once, marked as data and never as an
+  instruction, and the page shows when the agent has received it. `reply` answers a question
+  under it.
+- **Safe by construction.** The room binds the loopback only unless you say otherwise, puts a
+  random token in every URL, refuses any other Host, takes sheets only from the command line
+  (the page cannot post one), sanitizes every mockup, and runs under a strict CSP. Nothing leaves
+  the machine but the Google Fonts request an identity sheet makes when it names one.
+- **A static page** for hosts where a server cannot reach your browser (claude.ai, Cowork, a
+  remote sandbox): the same sheets in one self-contained file, shown as an artifact; sealing it
+  gives a block to paste back. On SSH, `open` prints the forward to run.
+- `room.mjs check` validates a sheet and names each wrong field; an easing the page would not know
+  is refused there, not played as linear. `room.mjs shot` captures a sheet with the existing
+  capture harness, so a mockup is seen before it is shown.
+- CI runs the room's self-test (a real room: token, Host check, wait and its exit codes, an answer
+  read once, the static page and its hashed CSP) and captures every example sheet in headless
+  Chrome, failing on any exception or console error.
+
+### Changed
+
+- **The preview menu's option A is the room.** The defaults are unchanged otherwise: inline for a
+  light scope, the room for a medium or full one on the web and for an identity or a system, a
+  live preview first on Compose and SwiftUI. Where the room cannot run, A is its static page;
+  without Node, a page written by hand as before.
+- cast posts its variants as one `variants` sheet; bunshin without Impeccable shows its three
+  directions as a `directions` sheet and takes the sealed pick as the answer, with the structured
+  question kept for where the room cannot run.
+- When the session's mode is the room, the final report is also posted there.
+
 ## v4.2.1 - 2026-11-16
 
 bunshin follows Impeccable 4.9.1. A redesign of a site that already had a DESIGN.md used to end

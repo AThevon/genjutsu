@@ -1,6 +1,7 @@
 {
   "id": "thesis",
   "kind": "motion",
+  "lang": "en",
   "skill": "cast",
   "title": "Pricing cards with a little weight",
   "thesis": "The pricing cards behave like stiff card stock: they rise in once on load, lift a few pixels under the pointer on a damped spring, and press down for 90ms on click.",

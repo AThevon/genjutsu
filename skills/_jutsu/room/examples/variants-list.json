@@ -1,12 +1,13 @@
 {
   "id": "variants",
   "kind": "variants",
+  "lang": "en",
   "skill": "cast",
   "title": "How the inbox rows arrive",
   "thesis": "New rows arrive in reading order, each one settling before the eye reaches the next, so a refresh reads as five messages, not one block.",
   "allowed": "a stagger of 30 to 60ms, a travel of 16px at most; no scale, no blur.",
   "question": "Three takes of the same thesis. Play them together, flip between them, pick one.",
-  "stage": { "preset": "list", "label": "the inbox, five rows", "height": 340 },
+  "stage": { "preset": "list", "label": "the inbox, five rows", "height": 300 },
   "options": [
     {
       "id": "a",

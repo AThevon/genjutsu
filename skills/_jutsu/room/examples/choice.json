@@ -1,6 +1,7 @@
 {
   "id": "hover-what",
   "kind": "choice",
+  "lang": "en",
   "skill": "cast",
   "title": "What moves on hover",
   "question": "When the pointer is on a pricing card, what should move?",

@@ -78,7 +78,11 @@ Two of nine recorded examples. The other seven, including the three that came ou
 
 ## How it works
 
-`cast` and `paint` stop at a few gates (the interaction thesis, the visual identity, the design system) and ask once how you want to see the proposal: a rendered page with the easing curve plotted and a replay button, a throwaway preview route in your own project, or one sentence in the conversation. The preview route is deleted once you approve.
+`cast` and `paint` stop at a few gates (the interaction thesis, the visual identity, the design system) and ask once how you want to see the proposal: in the room, as a throwaway preview route in your own project, or as one sentence in the conversation. The preview route is deleted once you approve.
+
+**The room** is genjutsu's own page, one per project, open in your browser for the whole run. Every proposal lands there as a sheet: the thesis performed on one clock with the curve the build will use, variants played together or flipped on the same frame, an identity with its contrast measured, a design system state by state, the final report. Slow it to a tenth, step it frame by frame, bend the curve, drag a bar of the dope sheet, pin a note where it applies, then press and hold to seal. The agent gets your choice back with the values you tuned. It runs on Node with no dependency, on the loopback, behind a token; on claude.ai and Cowork the same sheets come as one self-contained page.
+
+<p align="center"><img src="./assets/room.png" alt="The room: an interaction thesis with its stage, its curve and its dope sheet" width="880" /></p>
 
 genjutsu keeps a catalogue of the defaults a model reaches for when nobody asked (the numbered eyebrow, three equal cards, an invented `ESTD. 2018`). One command lists them in any project with their `file:line`: [the tells field guide](https://genjutsu.athevon.dev/docs/tells).
 
