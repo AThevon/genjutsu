@@ -242,7 +242,18 @@ and **at least one** of these:
 Before writing the proposal, check whether Impeccable is installed:
 
 ```bash
-for d in .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"; do
+# Impeccable in any agent's skills folder: the common ones first, then any
+# .<agent>/skills or .<agent>/<x>/skills in the project, then in the home folder.
+imp_cands() {
+  printf '%s\n' .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"
+  for imp_root in "$PWD" "$HOME"; do
+    find -L "$imp_root" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null | while read -r imp_top; do
+      case "$imp_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+      find -L "$imp_top" -mindepth 2 -maxdepth 3 -type d -path '*/skills/impeccable' 2>/dev/null
+    done
+  done
+}
+imp_cands | while read -r d; do
   # The entry file's name is assembled from parts: the bundle rewrites it when spelled out.
   e="$d/SKILL"
   if [ -f "$e.md" ]; then echo "impeccable: $d"; break; fi
@@ -376,6 +387,10 @@ this block. Any later phase - and every phase after a user-validation gate is a 
 starts from nothing. So: **re-emit this whole block in the same shell call as the
 `load_skill` lines you are about to run.** Never `cat "$SKILL_BASE/..."` in a call that did
 not define it: the path resolves to `/<name>/...`, the `cat` fails, and the module is lost.
+To spare writing it out each time, save the block once to a file in the session's temp folder,
+outside the project (`${TMPDIR:-/tmp}/genjutsu-skill-base.sh`, the `GENJUTSU_SKILL_DIR` line in
+front), and start each later loading call with `. "${TMPDIR:-/tmp}/genjutsu-skill-base.sh"`:
+sourcing it runs the whole block again, from scratch, which is all a re-emission is.
 
 **If the block prints `could not find the genjutsu modules`, stop the pipeline.** Show the
 user the message, install command included, and do nothing else: every later step depends
@@ -812,7 +827,8 @@ https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml&title=%5Bou
 ```
 
 `<skill>` is cast, paint or bunshin. `<version>` is the number in the `modules from` path when it
-holds one (`genjutsu/<version>/skills/_jutsu`), `<host>` where this ran (`Claude+Code+plugin`,
+holds one (`genjutsu/<version>/skills/_jutsu`), else the `version` of
+`<modules>/../../.claude-plugin/plugin.json` when that file exists, `<host>` where this ran (`Claude+Code+plugin`,
 `npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. In a value,
 write a space as `+` and percent-encode every other character that is not a letter, a digit,
 `.`, `-` or `_`. Drop a parameter you do not know, never guess it. Nothing else goes in the URL:

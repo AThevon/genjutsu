@@ -54,6 +54,7 @@ const entry = dir => `the module in ${dir} (read its entry file: SKILL.md, or GU
 const stem = String(A.planOut).replace(/\.json$/, '')
 const reviewFile = key => `${stem}.${key}.json`
 
+const JSON_RULE = "Your structured answer is strict JSON: inside a string, escape only a double quote, a backslash and a newline (never an apostrophe), close every string, and keep each field to a few sentences."
 const RULES = `
 Rules for every reviewer:
 - Review only. Do not modify any project file, do not start a server, do not drive a browser.
@@ -141,7 +142,8 @@ function lensCall(key) {
   if (impeccable) opts.agentType = A.finishAgent
   // Impeccable's reviewer edits nothing: the plan clone writes its file.
   const save = impeccable ? '' : `\nBefore you answer, write the JSON you return, unchanged, to ${reviewFile(key)} (create the directory if needed): it is the only file you may write.`
-  const ask = label => agent(`${A.packet}\n${RULES}\n${LENSES[key]}${save}`, { ...opts, label }).catch(() => null)
+  // An answer that is not valid JSON is lost whole: the retry says so plainly.
+  const ask = label => agent(`${A.packet}\n${RULES}\n${LENSES[key]}${save}\n${JSON_RULE}${label.endsWith('-retry') ? '\nThe first answer to this review was lost because it was not valid JSON.' : ''}`, { ...opts, label }).catch(() => null)
   return ask(`review:${key}`)
     .then(r => (r || key !== 'finish' ? r : ask('review:finish-retry')))
     .then(r => {

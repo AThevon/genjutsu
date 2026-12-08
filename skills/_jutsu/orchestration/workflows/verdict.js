@@ -104,7 +104,7 @@ const FINISH_VERDICT = {
   required: VERDICT.required,
 }
 
-const RULES = 'Review only: modify no file, start no server, drive no browser. Open the captures with your file-reading tool. Every point cites its evidence (capture and region, or file:line).'
+const RULES = 'Review only: modify no file, start no server, drive no browser. Open the captures with your file-reading tool. Every point cites its evidence (capture and region, or file:line). Your structured answer is strict JSON: inside a string, escape only a double quote, a backslash and a newline (never an apostrophe), close every string, and keep each field to a few sentences.'
 
 const who = A.finishAgent
   ? 'This is a verdict pass on a finish review another reviewer wrote: its findings, and the fixes applied since, are in the history below.'
@@ -122,7 +122,7 @@ phase('Verdict')
 const thunks = [
   // An empty answer from the finish reviewer is asked once more: the loop starts from its disposition.
   () => agent(finishPrompt, { ...finishOpts, label: 'verdict:finish' }).catch(() => null)
-    .then(r => r || agent(finishPrompt, { ...finishOpts, label: 'verdict:finish-retry' }).catch(() => null)),
+    .then(r => r || agent(`${finishPrompt}\nThe first answer to this verdict was lost because it was not valid JSON.`, { ...finishOpts, label: 'verdict:finish-retry' }).catch(() => null)),
 ]
 if (A.freshEyes) {
   thunks.push(() => agent(

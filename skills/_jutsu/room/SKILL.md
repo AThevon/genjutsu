@@ -72,7 +72,7 @@ the first sheet.
 | A set of motion variants | `variants`: the same stage, one option per take, `ask` is a pick |
 | A visual thesis, or two | `identity`: palette, faces, scale, a first screen; with the interaction thesis as its own `motion` sheet posted right after |
 | A design system | `system`: every token category, the components state by state, light and dark |
-| Directions (bunshin without Impeccable) | `directions`: one card per direction, its motion and its allowed patterns on the card |
+| Directions (bunshin) | `directions`: one card per direction, its motion and its allowed patterns on the card; with Impeccable, its hand converted by `room.mjs impeccable` |
 | A question that is something to look at | `choice`: options stacked one per line, each with an optional visual |
 | A change shown on the page | `compare`: before and after, captures or mockups, under a wipe |
 | The final report | `report`: the verdict, the files, the checks with their status, the assumptions, the feedback link |

@@ -121,7 +121,18 @@ decide, and the names in brackets are only what Claude Code calls them.
 Then, in one shell call:
 
 ```bash
-for d in .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"; do
+# Impeccable in any agent's skills folder: the common ones first, then any
+# .<agent>/skills or .<agent>/<x>/skills in the project, then in the home folder.
+imp_cands() {
+  printf '%s\n' .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"
+  for imp_root in "$PWD" "$HOME"; do
+    find -L "$imp_root" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null | while read -r imp_top; do
+      case "$imp_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+      find -L "$imp_top" -mindepth 2 -maxdepth 3 -type d -path '*/skills/impeccable' 2>/dev/null
+    done
+  done
+}
+imp_cands | while read -r d; do
   # The entry file's name is assembled from parts: the bundle rewrites it when spelled out.
   e="$d/SKILL"
   if [ -f "$e.md" ]; then echo "impeccable: $d ($(sed -n 's/^version: //p' "$e.md" | head -1))"; break; fi
@@ -168,6 +179,11 @@ about 1.6M with eight owners; a refine round that applies a decisions file about
 with cold eyes about 0.35M; the documenter about 0.2M. Two units were not measured and are
 estimated from these: a three-lens review with its plan, about 1.1M, and a verdict without cold
 eyes, about half of one with them.
+
+A second run measured the small end: four pages in one language, plain HTML and CSS, at **full**
+(one review, four refine rounds, cold eyes at every verdict) spent about 5.3M subagent tokens in
+under two hours. A full run usually goes to its cap: fresh cold eyes nearly always find one more
+point of taste. Say that when you offer it.
 
 <!-- genjutsu:shared:preview:start -->
 ## Showing Your Work - The Preview Gate
@@ -261,9 +277,11 @@ Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree
 <!-- genjutsu:shared:preview:end -->
 
 **How bunshin uses the preview gate.** Its only visual gate is the direction, and its only
-questions are the two gates, so it never opens the menu. With Impeccable, the decision page is
-the preview. Without it, the direction cards are a `directions` sheet in the room (mode A, the
-`room` module), announced in one line; where the room cannot run, its static page. The user can
+questions are the two gates, so it never opens the menu. The direction cards are a `directions`
+sheet in the room (mode A, the `room` module), announced in one line; where the room cannot run,
+its static page. With Impeccable, that sheet is Impeccable's own hand, converted by
+`room.mjs impeccable`: its roll, its challengers and its re-rolls, chosen in the room with every
+other gate, never on a page of its own. The user can
 still switch mode by saying so. Either way, the final report also goes to the room as a `report`
 sheet when the room was opened.
 
@@ -300,7 +318,7 @@ nothing. When it runs: the scaffold is the stack the scan finds, or the one the 
 when it also says installs are allowed (the shared rule above forbids any other install);
 otherwise plain static HTML and CSS, with no install (FOUNDATION, "On plain HTML and CSS"); the
 direction is the card the draw assigned,
-taken without serving the decision page, or without Impeccable the first of the three worlds
+taken without posting the direction sheet, or without Impeccable the first of the three worlds
 carried forward; an Impeccable that is not installed stays not installed; every gate answer is
 marked **UNVALIDATED** in the report.
 
@@ -321,6 +339,10 @@ this block. Any later phase - and every phase after a user-validation gate is a 
 starts from nothing. So: **re-emit this whole block in the same shell call as the
 `load_skill` lines you are about to run.** Never `cat "$SKILL_BASE/..."` in a call that did
 not define it: the path resolves to `/<name>/...`, the `cat` fails, and the module is lost.
+To spare writing it out each time, save the block once to a file in the session's temp folder,
+outside the project (`${TMPDIR:-/tmp}/genjutsu-skill-base.sh`, the `GENJUTSU_SKILL_DIR` line in
+front), and start each later loading call with `. "${TMPDIR:-/tmp}/genjutsu-skill-base.sh"`:
+sourcing it runs the whole block again, from scratch, which is all a re-emission is.
 
 **If the block prints `could not find the genjutsu modules`, stop the pipeline.** Show the
 user the message, install command included, and do nothing else: every later step depends
@@ -619,10 +641,14 @@ at most three, the stack question first when there is no scaffold; its interview
 and neither is asked again. Without it, paint's brainstorm domains. Anything the four questions
 do not settle becomes an assumption, written in PRODUCT.md and in the report.
 
-Wait for the answers. Then: add `.bunshin/` to `.gitignore`, write `.bunshin/run.json`, and load
+Wait for the answers. Then: add `.bunshin/` to `.gitignore` (never `.impeccable/`: Impeccable
+versions its `config.json`, `surfaces/` and `design.json`; when the project already ignores the
+whole folder, narrow that line to `.impeccable/config.local.json` and say so), write `.bunshin/run.json`, and load
 the orchestration module. With Impeccable, run `<dir>/scripts/impeccable context` once from the
 project root (`<dir>` as the capability check printed it; a project install puts nothing on the
-`PATH`).
+`PATH`). Relay its `TELEMETRY_NOTICE` in your next message, as it asks. Its
+`AUTONOMY_DIRECTIVE_CHECK` (probe once with the structured question tool before inferring from
+the brief) is already met: the summoning gate was that probe, or the request answered it.
 
 ### 2. HARVEST - the real material
 
@@ -642,8 +668,8 @@ the principles.
 ### 4. DIRECTION - the second gate
 
 Run the direction round of `references/impeccable.md`: seven worlds ordered before the draw, the
-draw, the challengers and their raises, the decision page, and the structured-question fallback
-only when the page cannot run or was closed unanswered. **Every card carries the interaction
+draw, the challengers and their raises, the hand as a `directions` sheet in the room, and the
+structured-question fallback only when the room cannot run or the sheet was left unanswered. **Every card carries the interaction
 thesis** (timing range, hover, scroll, forbidden patterns) **and its `Allowed patterns:` line**,
 inside a field the page actually shows, so one choice validates both theses. bunshin builds
 code-led, always. Without Impeccable, run the round that reference describes, in the room.
@@ -801,7 +827,11 @@ own the shared files at this point), and note the open questions for the client.
 `load_ref orchestration references/evidence.md`. Then, in order:
 
 - The build and the type check, each printing exit code 0; `<dir>/scripts/impeccable detect
-  --json <source folders>` when Impeccable is installed; the tells audit (in one shell call,
+  --json <source folders>` when Impeccable is installed (it reads code without rendering it:
+  measure each finding in a capture, fix the real ones, and silence a false one at the narrowest,
+  `impeccable hooks ignore-value <rule> "*" --file <file> --reason "<what you measured>"`, once at
+  the first PROVE, so neither the next PROVE nor Impeccable's end-of-session hook raises it
+  again; never `ignore-rule` on your own); the tells audit (in one shell call,
   re-emit the skill-base block, then `python3 "$SKILL_BASE/design-audit/scripts/audit.py" .
   --group tells`); and a grep for U+2014 unless the thesis allows it.
 - Captures of every page and language with `shoot.mjs`: the standard shot list, one shots file
@@ -830,7 +860,12 @@ but the host does not list that agent type, pass `finishRole` set to the absolut
 
 Read the finish disposition first. `recapture`: the evidence failed, not the build; recapture what
 the `recapture` list names, then run the review again, and the round does not count. No
-disposition (the finish reviewer returned nothing twice) is treated the same way. `rebuild`:
+disposition (the finish reviewer returned nothing twice) is treated the same way, except when
+its answer was there and only failed to parse: read its transcript (the workflow's
+`journal.jsonl` pairs `review:finish` with its `agentId`; `agent-<agentId>.jsonl` beside it holds
+its last answer), and when it carries a disposition, repair the JSON without changing a word,
+save it as the round's finish review, draw the plan from it, and say so in the report. Five
+lenses run again for a stray comma is not a round. `rebuild`:
 rebuild the named regions yourself, then run the review again, a full one; the round counts, as
 one of the tier's refine rounds. `fix` or `ship`: read the
 plan and its rejected list (a rejection that contradicts the validated direction is the plan's
@@ -848,7 +883,8 @@ Each round, from round 1:
    same `build` as phase 7. Write its result to `.bunshin/reviews/round-N-refine.json`.
 2. PROVE again: the checks, then new captures into `.bunshin/captures/round-<N+1>/`, and the two
    `.impeccable/review/` captures shot again over the same files.
-3. Run `verdict.js` with the new packet, `history` (the round's plan file, its refine results,
+3. Run `verdict.js` with the new packet (its list of captures written from the new round's
+   folder, never copied from the last packet), `history` (the round's plan file, its refine results,
    its decisions file), `round`, every owner, `planOut` set to
    `<root>/.bunshin/reviews/round-<N+1>.json`, the same `finishAgent` as the review, and
    `freshEyes: true` when the tier says so, with the one-sentence scenario of how the audience
@@ -1034,7 +1070,8 @@ https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml&title=%5Bou
 ```
 
 `<skill>` is cast, paint or bunshin. `<version>` is the number in the `modules from` path when it
-holds one (`genjutsu/<version>/skills/_jutsu`), `<host>` where this ran (`Claude+Code+plugin`,
+holds one (`genjutsu/<version>/skills/_jutsu`), else the `version` of
+`<modules>/../../.claude-plugin/plugin.json` when that file exists, `<host>` where this ran (`Claude+Code+plugin`,
 `npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. In a value,
 write a space as `+` and percent-encode every other character that is not a letter, a digit,
 `.`, `-` or `_`. Drop a parameter you do not know, never guess it. Nothing else goes in the URL:
@@ -1055,7 +1092,8 @@ Nothing is committed, pushed or deployed until the user asks.
 |---------|---------|
 | "The user said go all out, I'll skip the summoning" | The tier is asked, every time. Going all out is a tier, and it has a price. |
 | "Research first, the questions will be better" | Nothing heavier than reading before the tier. Skim the sources at READ; that is enough to ask well. |
-| "I'll ask how they want to see the direction" | Two questions, no third. The decision page, or the room announced in one line. |
+| "I'll ask how they want to see the direction" | Two questions, no third. The room, announced in one line. |
+| "Impeccable has its own decision page, I'll open that one" | The hand goes to the room (`room.mjs impeccable`): one place for every gate. Impeccable's page is never opened. |
 | "I'll let a clone do the home page too" | The signature surface is yours. It is the reference every clone copies. |
 | "Two clones can share the stylesheet, it is one line each" | One owner per file. Shared needs are requests. |
 | "The build is green in the project folder, good enough" | Clones build in copies. A green build in a shared tree proves nothing. |

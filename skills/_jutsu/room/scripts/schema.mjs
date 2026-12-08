@@ -32,6 +32,9 @@ export function validateSheet(s) {
   for (const k of ['thesis', 'allowed', 'question', 'note', 'skill', 'lang']) if (s[k] !== undefined && typeof s[k] !== 'string') e.push(`${k}: a string`)
   if (s.platform !== undefined && !PLATFORMS.includes(s.platform)) e.push(`platform: one of ${PLATFORMS.join(', ')}`)
   if (s.ask !== undefined && !['pick', 'approve', 'none'].includes(s.ask)) e.push('ask: "pick", "approve" or "none"')
+  // the words a retake offers, in place of the kind's own (a re-roll's registers, say)
+  if (s.steers !== undefined && !(Array.isArray(s.steers) && s.steers.length <= 6 && s.steers.every(w => isStr(w) && w.length <= 24))) e.push('steers: up to six short words, e.g. ["plain", "safer", "bolder"]')
+  if (s.source !== undefined && !(isObj(s.source) && isStr(s.source.from))) e.push('source: {"from": "<the tool the sheet was drawn from>", ...}')
   const check = {
     motion: motionSheet, variants: motionSheet, identity: identitySheet, system: systemSheet,
     directions: directionsSheet, choice: choiceSheet, compare: compareSheet, report: reportSheet,
@@ -198,6 +201,10 @@ function directionsSheet(s, e) {
     if (!isStr(o.thesis)) e.push(`${p}.thesis: the visual thesis in one sentence`)
     if (o.palette !== undefined && !(Array.isArray(o.palette) && o.palette.every(c => colour(isObj(c) ? c.value : c)))) e.push(`${p}.palette: colours, or {"name", "value"}`)
     html(o.viewport, `${p}.viewport`, e)
+    if (o.kicker !== undefined && !(isStr(o.kicker) && o.kicker.length <= 60)) e.push(`${p}.kicker: one short line above the name, 60 characters at most`)
+    if (o.quiet !== undefined && typeof o.quiet !== 'boolean') e.push(`${p}.quiet: true draws the card stepped back, compact`)
+    if (o.inspiration !== undefined && !(Array.isArray(o.inspiration) && o.inspiration.length <= 3 && o.inspiration.every(x => isObj(x) && isStr(x.image) && (x.label === undefined || isStr(x.label))))) e.push(`${p}.inspiration: up to three {"image", "label"}, shown small and labelled, never as the build`)
+    if (o.facts !== undefined && !(Array.isArray(o.facts) && o.facts.length <= 12 && o.facts.every(x => isObj(x) && isStr(x.label) && isStr(x.text)))) e.push(`${p}.facts: up to twelve {"label", "text"}`)
   })
   if (s.canon !== undefined && !(s.options || []).some(o => o.id === s.canon)) e.push('canon: the id of one option')
 }

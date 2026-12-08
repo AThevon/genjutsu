@@ -66,6 +66,9 @@ jobs:
         # against fixture layouts.
         run: ./scripts/test-resolver.sh
 
+      - name: Impeccable is found in any agent's skills folder
+        run: ./scripts/test-impeccable-find.sh
+
       - name: Release notes come from the CHANGELOG entry of the tag
         # release.yml publishes this script's output as the release body.
         run: ./scripts/test-release-notes.sh

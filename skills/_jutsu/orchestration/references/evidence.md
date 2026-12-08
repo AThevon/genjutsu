@@ -145,4 +145,8 @@ rows and their sources.
   folder: it downloads pnpm 10 and rewrites `node_modules`.
 - **A full-page capture puts `position: fixed` elements in the middle of the page**, and lazy
   images stay blank. The preparation step of `shoot.mjs` makes images eager; read fixed bars on
-  the first-screen shots, not on the full-page ones.
+  the first-screen shots, not on the full-page ones. Decor along a page edge that need not follow
+  the scroll is better `position: absolute` on the body: truer, and it captures whole.
+- **The preparation step scrolls through the page and back in jumps**, and a jump crosses no
+  IntersectionObserver threshold: a bar shown or hidden only by an observer can stay in the wrong
+  state on the capture, and on a user's fast scroll too. Compute that state on scroll as well.

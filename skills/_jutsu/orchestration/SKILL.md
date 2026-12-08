@@ -51,7 +51,11 @@ Workflow({ scriptPath: "<SKILL_BASE>/orchestration/workflows/review.js", args: {
 ```
 
 `<SKILL_BASE>` is the absolute path the skill-base block printed (`genjutsu: modules from ...`).
-The call returns at once; the result arrives when the workflow finishes. Do not poll it.
+The call returns at once; the result arrives when the workflow finishes. Do not poll it. The
+notification may cut a long result short: the whole of it is in the run's `journal.jsonl`, in the
+workflow's folder, where each `started` line pairs a clone's `label` with its `agentId` and each
+`result` line carries that `agentId` (`agent-<agentId>.jsonl` beside it is that clone's
+transcript).
 
 **Without a workflow tool, with a subagent tool** (Claude Code: `Agent`; other hosts name it
 differently): the template is the plan. `node "$SKILL_BASE/orchestration/scripts/brief.mjs"
@@ -254,6 +258,11 @@ colour is allowed and where reading happens on a neutral ground, the type roles,
 controls, the shared contracts that change. Then run the next round against that file. A list of
 eight tasks fixes eight spots; a rule fixes the pattern that produced them.
 
+Fresh cold eyes at every verdict read nothing, so one round's may ask for what the last round's
+had removed. That is a call, not a swing: the decisions file says which way stands and why, and
+holds it; a later cold-eyes note that only reverses a recorded call goes into the report, not
+into the next round.
+
 This is the one step you never delegate: deciding what the cold-eyes notes mean is art direction.
 
 ---
@@ -268,7 +277,9 @@ reviewer's disposition first:
    rebuild the named regions yourself, then run a full review again, never a verdict pass; the
    round counts. `fix` and `ship` go to the rules below.
 1. **The finish reviewer leaves nothing above minor**, and the cold eyes (when running) say ship
-   or list minor points only. Ship.
+   or list minor points only, a point that only reverses a call the decisions file recorded not
+   counting. Ship. Cold eyes nearly always find one more major point of taste, so a full run
+   usually goes to its cap: that is the tier's price, said in its offer.
 2. **The tier's round cap is reached** (lean 1, standard 2, full 4). Stop, and report what is
    left, by severity.
 3. **A round made nothing better** (the same critical or major points come back): stop, and

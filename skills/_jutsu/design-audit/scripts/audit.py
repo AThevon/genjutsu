@@ -46,6 +46,10 @@ SKIP_DIRS = {
     ".turbo", ".cache", "storybook-static", ".vercel", "ios", "android",
 }
 
+# Hidden folders are tooling, agent skills and run scratch (.claude, .bunshin, .impeccable), never
+# the site, except these, which hold a theme's real source.
+HIDDEN_SOURCE = {".vitepress", ".storybook"}
+
 # Where a web project keeps its source, in the order we would guess.
 ROOT_CANDIDATES = ["src", "app", "pages", "components", "layouts", "lib", "islands", "features", "widgets"]
 
@@ -1155,7 +1159,10 @@ def walk(roots: list[Path], base: Path) -> list[Path]:
         for p in root.rglob("*"):
             if not p.is_file():
                 continue
-            if any(part in SKIP_DIRS for part in p.relative_to(base).parts):
+            parts = p.relative_to(base).parts
+            if any(part in SKIP_DIRS for part in parts):
+                continue
+            if any(part.startswith(".") and part not in HIDDEN_SOURCE for part in parts[:-1]):
                 continue
             if p.suffix in JSX | SFC | STYLE | SCRIPT | HTML:
                 files.append(p)
