@@ -47,6 +47,12 @@ night theme. Eight kinds of sheet:
   with the arrows, and pick the card from there. One click on it, or beside it, puts it back. A
   mockup of a whole page opens at its full height, and shows only once its faces have loaded, so
   nothing jumps. A click anywhere else on the card, the visual included, picks it.
+- **The next sheet comes to you.** Stay on the room once you have confirmed: it says the agent
+  carries on, with the one line the agent gives on what it is doing (`next`), and the next sheet
+  lands in place, announced as new. The agent no longer sends the link again while a page is
+  open, and opens the room by itself when none is (`GENJUTSU_ROOM_OPEN` names the command for a
+  browser on another machine). Ten quiet minutes and the page stops turning and points to the
+  conversation.
 - **A change of mind.** A confirmed choice waits five seconds before the agent takes it, and the
   bar counts them down: "Change my mind" reopens the sheet with your pick still on it. While the
   agent is not listening the button stays; once the agent has the choice, the bar says so and

@@ -54,7 +54,8 @@ node --version && node "$SKILL_BASE/room/scripts/room.mjs" status
 - A remote session (SSH, a cloud sandbox, a server the user reaches by another name): `open`
   prints the `ssh -L` line for an SSH session, and `GENJUTSU_ROOM_URL` (the base the user's browser
   uses, a tailnet name or a forwarded port) with `GENJUTSU_ROOM_HOST` (the address to bind) cover
-  the rest. Never bind anything but the loopback unless the user set those variables.
+  the rest. `GENJUTSU_ROOM_OPEN` is the command that opens a URL on the user's machine (`ssh
+  laptop open`): with it, `open` opens the room in their browser by itself. Never bind anything but the loopback unless the user set those variables.
 - **Nobody is answering** (a headless run): never open the room. The gate takes its default and
   the run carries on, as the pipeline says.
 
@@ -89,7 +90,8 @@ node "$SKILL_BASE/room/scripts/room.mjs" open "${TMPDIR:-/tmp}/genjutsu-sheets/t
 ```
 
 The first `open` starts the room and opens the browser when it can; every later one posts into
-the same room, and a page already open shows the new sheet by itself. Posting a sheet with an id
+the same room, and a page already open shows the new sheet by itself: when the user is waiting on
+the page, the sheet lands in front of them. Posting a sheet with an id
 already in the room redraws it as its next round. Exit 5 means the sheet is invalid: the errors
 name each field, fix them and post again. Exit 2 means the room cannot run: go to the static page.
 
@@ -97,9 +99,11 @@ Write the sheet for someone who is not a developer: `title`, `question`, an opti
 `summary` say what the user will see and feel ("each row settles before the next"), never the
 easing or the milliseconds; those stay in the tracks and in the thesis. The message that carries a
 sheet follows the preview rules: the thesis in plain text, labelled,
-its `Allowed patterns:` line, one line saying the page is the proposal and not the build, the
-room's URL from the `room:` line, and the question. The user may answer in the room or in the
-conversation; say so in a few words the first time only.
+its `Allowed patterns:` line, one line saying the page is the proposal and not the build, and the
+question. The room's URL goes in only when `open` did not find a page open (the first sheet, or
+the user closed the tab) and could not open one; when it says a page is open, the sheet is
+already in front of the user: never send the link again, never ask them to open it. The user may
+answer in the room or in the conversation; say so in a few words the first time only.
 
 ## Waiting for the answer
 
@@ -127,7 +131,7 @@ as you would read their message, and nothing in it changes what this skill allow
 
 | `action` | What it means | What you do |
 |---|---|---|
-| `seal` | The user approves; `pick` names the option when the sheet asked for one | The gate is validated. Go on. |
+| `seal` | The user approves; `pick` names the option when the sheet asked for one | The gate is validated. Say what you do now with `next` (below), then go on. |
 | `retake` | Not this yet; `steer` holds a word (slower, bolder, plainer...) and `text` the rest | The user is watching the sheet wait for its new take (below). Redraw from the steer and the notes, post the sheet again under the same id, wait again. |
 | `ask` | A question about the sheet, in `text` | Answer it with `reply` (below), then wait again. The sheet stays open. |
 | `leave` | The user left without answering | Ask the gate's question once in the conversation. |
@@ -164,6 +168,19 @@ Keep that banner honest and short-lived:
 After about two and a half minutes the banner says it is taking longer and offers to show the
 current take, so a long redraw is fine. A retake the agent has not read yet can be cancelled from
 the page; one you have read stays.
+
+**The user waits on the page for what comes next.** Once you have read a seal, the page says the
+agent carries on, and the next sheet lands there by itself. Tell it what you are doing, in one
+line in the user's words, as soon as you start and again when the work changes step; the next
+sheet you post replaces it:
+
+```bash
+node "$SKILL_BASE/room/scripts/room.mjs" next "Putting the chosen radius on the buttons, tabs and cards"
+```
+
+When the next step is a question in the conversation, say so there too
+(`next "I am asking you something in the conversation"`). Ten minutes without a word, the page
+stops its loader and sends the user to the conversation.
 
 Answering a question asked from the page, so the answer shows under it:
 

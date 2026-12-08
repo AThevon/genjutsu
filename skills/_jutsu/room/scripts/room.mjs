@@ -11,6 +11,8 @@
 //   node room.mjs open <sheet.json> [--project <dir>] [--no-open]   post or update a sheet
 //   node room.mjs wait <sheet id> [--timeout <seconds>]              wait for the answer
 //   node room.mjs reply <sheet id> <text>                            answer a question asked
+//   node room.mjs working <sheet id> <line>                          what a retake changes
+//   node room.mjs next <line>                                        what you do before the next sheet
 //   node room.mjs status | close                                     what is open; stop it
 //   node room.mjs check <sheet.json>...                              validate, print errors
 //   node room.mjs render <sheet.json>... --out <file.html>           one self-contained page
@@ -32,6 +34,8 @@
 //                          machine by another name (a tailnet name, a forwarded port)
 //   GENJUTSU_ROOM_DIR      where rooms keep their state (default: <tmp>/genjutsu-room)
 //   GENJUTSU_ROOM_NO_OPEN  1: never open a browser
+//   GENJUTSU_ROOM_OPEN     the command that opens a URL on the user's machine, when it is not
+//                          this one (e.g. "ssh laptop open"): the URL is its last argument
 
 import { spawn, execFileSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
@@ -208,7 +212,9 @@ function tryOpenBrowser(url) {
   if (process.env.GENJUTSU_ROOM_NO_OPEN === '1') return false
   const plat = process.platform
   let cmd, args
-  if (plat === 'darwin') { cmd = 'open'; args = [url] }
+  const own = (process.env.GENJUTSU_ROOM_OPEN || '').trim().split(/\s+/).filter(Boolean)
+  if (own.length) { cmd = own[0]; args = [...own.slice(1), url] }
+  else if (plat === 'darwin') { cmd = 'open'; args = [url] }
   else if (plat === 'win32') { cmd = 'cmd'; args = ['/c', 'start', '""', url] }
   else {
     if (!process.env.DISPLAY && !process.env.WAYLAND_DISPLAY) return false
@@ -281,7 +287,7 @@ async function cmdOpen(argv) {
   const url = roomURL(info, last.id)
   console.log(`room: ${url}`)
   console.log(`room: sheet ${last.id} (${last.kind}), ${total} in this room${last.updated ? ', updated in place' : ''}`)
-  if (clients > 0) console.log('room: a page is already open, the sheet is on it')
+  if (clients > 0) console.log('room: a page is open: the sheet lands on it by itself, do not send the link again')
   else if (!flag(argv, '--no-open') && tryOpenBrowser(url)) console.log('room: opened in the browser')
   else {
     console.log('room: open the URL yourself')
@@ -339,6 +345,17 @@ async function cmdWorking(argv) {
   const r = await request(info, 'POST', '/api/working', { sheet: id, text })
   if (r.status !== 200) { console.error(`room: ${r.text}`); return 2 }
   console.log(`room: shown on ${id}`)
+  return 0
+}
+
+async function cmdNext(argv) {
+  const text = positional(argv).slice(1).join(' ').trim()
+  if (!text) { console.error('usage: node room.mjs next <what you are doing before the next sheet, one short line>'); return 2 }
+  const info = await liveRoom(roomDir(projectRoot(argv)))
+  if (!info) { console.error('room: no room is open for this project'); return 2 }
+  const r = await request(info, 'POST', '/api/next', { text })
+  if (r.status !== 200) { console.error(`room: ${r.text}`); return 2 }
+  console.log('room: shown on the page')
   return 0
 }
 
@@ -501,7 +518,7 @@ function serve(argv) {
   }
   const publicState = () => ({
     mode: 'live', project: basename(project), version: VERSION, sheets: state.sheets, status: state.status,
-    answers: state.answers, replies: state.replies, working: state.working || {}, now: new Date().toISOString(), listening: listening(), clients: clients.size,
+    answers: state.answers, replies: state.replies, working: state.working || {}, next: state.next || null, now: new Date().toISOString(), listening: listening(), clients: clients.size,
   })
 
   // Hands the oldest unconsumed answer of a sheet to one waiting CLI.
@@ -604,6 +621,7 @@ function serve(argv) {
         for (const a of state.answers[sheet.id] || []) if (!a.consumed) { a.consumed = true; a.stale = true }
         state.status[sheet.id] = 'open'
         if (state.working) delete state.working[sheet.id]
+        state.next = null
         persist()
         push('sheet', { id: sheet.id })
         json(200, { id: sheet.id, kind: sheet.kind, count: state.sheets.length, updated: i >= 0, clients: clients.size })
@@ -674,6 +692,18 @@ function serve(argv) {
         if (state.working) delete state.working[sheet]
         persist()
         push('state', { replied: sheet })
+        json(200, { ok: true })
+      }).catch(e => { try { json(400, { error: String(e.message || e) }) } catch {} })
+    }
+
+    // One line on what the agent does between a confirmed sheet and the next one; the next sheet clears it.
+    if (req.method === 'POST' && path === '/api/next') {
+      if (!fromCLI) return json(403, { error: 'cli only' })
+      return body(MAX_ANSWER).then(b => {
+        const text = String((b && b.text) || '').trim().slice(0, 300)
+        state.next = text ? { text, at: new Date().toISOString() } : null
+        persist()
+        push('state', { next: true })
         json(200, { ok: true })
       }).catch(e => { try { json(400, { error: String(e.message || e) }) } catch {} })
     }
@@ -969,6 +999,11 @@ async function selfTest() {
   check(await capture(() => cmdWait(['wait', 'thesis', '--project', project, '--timeout', '15'])) === 0 && Date.now() - t0 > 2500, 'the held choice reaches the agent once its hold ends')
   check((await post('/api/retract', { sheet: 'thesis', seq: s2.seq })).status === 409, 'a choice the agent took stays')
 
+  check(await capture(() => cmdNext(['next', 'applying', 'the', 'radius', '--project', project])) === 0 && (await stateNow()).next.text === 'applying the radius', 'the agent says what comes before the next sheet')
+  check((await post('/api/next', { text: 'x' })).status === 403, 'only the CLI says what comes next')
+  await capture(() => cmdOpen(['open', sheetFile, '--project', project, '--no-open']))
+  check((await stateNow()).next === null, 'the next sheet clears it')
+
   check(await capture(() => cmdReply(['reply', 'thesis', 'because', 'it', 'settles', '--project', project])) === 0, 'reply posts on the sheet')
   const st = await fetchText(`http://127.0.0.1:${info.port}/r/${info.token}/api/state`)
   check(JSON.parse(st.text).replies.thesis[0].text === 'because it settles', 'the reply is in the page state')
@@ -1016,14 +1051,14 @@ if (isMain) {
   const argv = process.argv.slice(2)
   const cmd = argv[0]
   const run = {
-    open: cmdOpen, wait: cmdWait, reply: cmdReply, working: cmdWorking, status: cmdStatus, close: cmdClose, check: cmdCheck,
+    open: cmdOpen, wait: cmdWait, reply: cmdReply, working: cmdWorking, next: cmdNext, status: cmdStatus, close: cmdClose, check: cmdCheck,
     render: cmdRender, shot: cmdShot, demo: cmdDemo,
   }[cmd]
   if (cmd === 'serve') serve(argv)
   else if (cmd === '--self-test') selfTest().then(c => process.exit(c))
   else if (run) Promise.resolve(run(argv)).then(c => process.exit(c ?? 0), e => { console.error(`room: ${e.message}`); process.exit(2) })
   else {
-    console.error(`usage: node room.mjs <open|wait|reply|working|status|close|check|render|shot|demo> ... (kinds: ${KINDS.join(', ')})`)
+    console.error(`usage: node room.mjs <open|wait|reply|working|next|status|close|check|render|shot|demo> ... (kinds: ${KINDS.join(', ')})`)
     process.exit(2)
   }
 }

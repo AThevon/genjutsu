@@ -98,7 +98,7 @@ p{text-wrap:pretty}
 .cut .s{grid-column:2;font-family:var(--sans);font-size:12px;color:var(--soft)}
 .cut .s.sealed{color:var(--red)}
 .cut .s.retake,.cut .s.asked,.cut .s.chosen{color:var(--blue)}
-.cut.fresh .ct::after{content:" new";font-family:var(--sans);font-weight:700;font-size:12px;color:var(--blue)}
+.cut.fresh .ct::after{content:" " attr(data-new);font-family:var(--sans);font-weight:700;font-size:12px;color:var(--blue)}
 
 .main{overflow:auto;min-width:0;position:relative;scroll-behavior:auto}
 .sheet{position:relative;padding:22px var(--m) 40px;max-width:1500px}
@@ -508,6 +508,10 @@ html:not(.simple) .swatch .meta .ratio.word{display:none}
 .wait .steps li.on i{border-color:var(--red);animation:step-on 1.1s ease-in-out infinite}
 @keyframes step-on{50%{background:color-mix(in srgb,var(--red) 45%,transparent)}}
 .wait .steps small{display:block;font-size:13px;color:var(--blue);margin-top:2px}
+.wait.next .said{color:rgb(var(--graphite));font-size:15px}
+.wait.next .since{font-size:12.5px;color:var(--soft);margin-top:6px}
+.wait.next.quiet .ring svg,.wait.next.quiet .ring path{animation:none}
+.wait.next.quiet .ring path{stroke-dashoffset:0;stroke:var(--soft)}
 .wait .wnote{font-size:13.5px;color:var(--soft);margin-top:12px;max-width:62ch}
 .wait .wacts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .wait .wacts:empty{display:none}

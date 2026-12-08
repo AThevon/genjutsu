@@ -102,7 +102,10 @@
       vthesis: 'Visual thesis', allowed: 'Allowed patterns', copyTitle: 'Copy this for the agent', copy: 'Copy', copied: 'Copied', copyHelp: 'This page cannot reach the agent by itself. Paste this in the conversation.',
       help: 'Keys', close: 'Close', theme: 'Theme', waiting: 'waiting for the agent', sealedLine: 'Confirmed. The agent goes on from here.',
       changeMind: 'Change my mind', holdLine: 'Confirmed. The agent takes it in {n} s.', unreadLine: 'Confirmed. The agent has not taken it yet.',
-      readLine: 'Confirmed, the agent has it. To change your mind, tell it in the conversation.', sealedStatic: 'Confirmed. Paste the answer into the conversation.',
+      readLine: 'Confirmed, the agent has it. To change your mind, tell it in the conversation.',
+      nextTitle: 'The agent carries on', nextDefault: 'It has your choice. The next sheet lands here by itself: stay on this page.',
+      nextQuiet: 'Nothing new for {n} min', nextQuietNote: 'The agent may be talking to you in the conversation.', since: 'for {n} min', sinceNow: 'just now',
+      sheetArrived: 'New sheet', newToast: 'New sheet: "{x}"', sealedStatic: 'Confirmed. Paste the answer into the conversation.',
       larger: 'Larger', leave: 'Leave without answering', nothing: 'No sheet yet. The agent posts one when it has something to show.',
       platform: 'Drawn in the browser: timing and curve are exact, rendering is an approximation of {p}.', reset: 'Reset',
       newSheet: 'new',
@@ -125,7 +128,10 @@
       vthesis: 'Thèse visuelle', allowed: 'Motifs permis', copyTitle: "À copier pour l'agent", copy: 'Copier', copied: 'Copié', copyHelp: "Cette page ne joint pas l'agent seule. Colle ceci dans la conversation.",
       help: 'Touches', close: 'Fermer', theme: 'Thème', waiting: "en attente de l'agent", sealedLine: "Validé. L'agent repart de là.",
       changeMind: "Changer d'avis", holdLine: "Validé. L'agent le prend dans {n} s.", unreadLine: "Validé. L'agent ne l'a pas encore pris.",
-      readLine: "Validé, l'agent l'a pris. Pour changer d'avis, dis-le-lui dans la conversation.", sealedStatic: 'Validé. Colle la réponse dans la conversation.',
+      readLine: "Validé, l'agent l'a pris. Pour changer d'avis, dis-le-lui dans la conversation.",
+      nextTitle: "L'agent continue", nextDefault: "Il a ton choix. La prochaine feuille arrivera ici toute seule : reste sur cette page.",
+      nextQuiet: 'Rien de neuf depuis {n} min', nextQuietNote: "L'agent est peut-être en train de te parler dans la conversation.", since: 'depuis {n} min', sinceNow: "à l'instant",
+      sheetArrived: 'Nouvelle feuille', newToast: 'Nouvelle feuille : « {x} »', sealedStatic: 'Validé. Colle la réponse dans la conversation.',
       larger: 'Agrandir', leave: 'Partir sans répondre', nothing: "Pas encore de feuille. L'agent en pose une quand il a de quoi montrer.",
       platform: 'Dessiné dans le navigateur : timing et courbe exacts, rendu approché de {p}.', reset: 'Rétablir',
       newSheet: 'nouvelle',
@@ -150,7 +156,7 @@
   const R = window.Room = {
     h, svg, sanitize, sanitizeNodes, fillShadow, cssVar, cssClean, esc, clamp, round, t, kinds: {},
     sheets: [], status: {}, answers: {}, replies: {}, listening: {}, mode: 'live', project: '',
-    current: null, drafts: {}, seen: {}, connected: false, closed: false, instance: null, working: {}, letGo: {}, arrived: null,
+    current: null, drafts: {}, seen: {}, connected: false, closed: false, instance: null, working: {}, letGo: {}, arrived: null, next: null, unseenTitle: 0,
   }
 
   function draft(id) {
@@ -286,7 +292,7 @@
       list.append(h('button', {
         class: `cut${R.seen[s.id] ? '' : ' fresh'}`, 'aria-current': s.id === R.current ? 'true' : 'false',
         onclick: () => go(s.id),
-      }, h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), h('span', { class: 'ct' }, s.title), h('span', { class: `s ${wait ? 'working' : pending ? 'chosen' : st}` }, `${s.kind} · ${label}`)))
+      }, h('span', { class: 'n' }, String(i + 1).padStart(2, '0')), h('span', { class: 'ct', 'data-new': t('newSheet') }, s.title), h('span', { class: `s ${wait ? 'working' : pending ? 'chosen' : st}` }, `${s.kind} · ${label}`)))
     })
   }
 
@@ -357,7 +363,8 @@
       sheetEl.classList.add('arrive')
       const k = sheetEl.querySelector('.kicker')
       const steer = ((R.answers[s.id] || []).filter(a => a.action === 'retake' && !a.stale).pop() || {}).steer
-      if (k) k.append(h('span', { class: 'arrived' }, t('takeArrived'), steer ? ` · ${steer}` : ''))
+      const fresh = (s.round || 1) === 1
+      if (k) k.append(h('span', { class: 'arrived' }, fresh ? t('sheetArrived') : t('takeArrived'), !fresh && steer ? ` · ${steer}` : ''))
     }
     els.main.append(sheetEl)
     els.sheet = sheetEl
@@ -378,7 +385,7 @@
     const p = pendingOf(s)
     const take = p && p.kind === 'retake'
     els.sheet.classList.toggle('awaiting', !!take)
-    if (!take) { if (slot.firstChild) slot.innerHTML = ''; return }
+    if (!take) return updateNext(s, slot)
     const now = serverNow()
     const since = Date.parse(p.read ? (p.working && p.working.at > p.readAt ? p.working.at : p.readAt) : p.a.at)
     const away = !p.read && !R.listening[s.id] && now - Date.parse(p.a.at) > 8000
@@ -401,6 +408,39 @@
         h('div', { class: 'wacts' },
           !p.read && h('button', { class: 'btn small', onclick: () => retract(s, p.a) }, t('takeCancel')),
           (long || away) && h('button', { class: 'btn small', onclick: () => { R.letGo[`${s.id}:${p.a.seq}`] = true; updateWait(); renderBar(); renderCuts() } }, t('takeLetGo'))))))
+  }
+  // Between a confirmed sheet and the next one: the page says the agent carries on, with what it
+  // said it is doing, and the next sheet lands in place. Only once the agent has the choice; never
+  // a loader on nothing: after ten quiet minutes it says so and stops turning.
+  function nextOf(s) {
+    if (!s || R.mode !== 'live' || R.closed || askOf(s) === 'none') return null
+    if (statusOf(s.id) !== 'sealed') return null
+    const seal = sealOf(s)
+    if (!seal || !seal.consumed) return null
+    const took = typeof seal.consumed === 'string' ? seal.consumed : seal.at
+    // only the choice the agent took last, and only until it posts something after it
+    const tookOf = a => (a && a.consumed ? (typeof a.consumed === 'string' ? a.consumed : a.at) : '')
+    if (R.sheets.some(x => x !== s && tookOf(sealOf(x)) > took)) return null
+    if (R.sheets.some(x => (x.postedAt || '') > took)) return null
+    const said = R.next && R.next.at >= took ? R.next : null
+    return { took, said, last: Math.max(Date.parse(took), said ? Date.parse(said.at) : 0) }
+  }
+  function updateNext(s, slot) {
+    const n = nextOf(s)
+    if (!n) { if (slot.firstChild) { slot.innerHTML = ''; slot.dataset.key = '' } return }
+    const mins = Math.floor((serverNow() - n.last) / 60000)
+    const quiet = mins >= 10
+    const key = ['next', n.said && n.said.text, quiet ? mins : '', quiet ? '' : Math.min(mins, 10), R.connected].join('|')
+    if (slot.dataset.key === key) return
+    slot.dataset.key = key
+    slot.innerHTML = ''
+    slot.append(h('section', { class: `wait next${quiet ? ' quiet' : ''}`, role: 'status', 'aria-live': 'polite' },
+      h('div', { class: 'ring', 'aria-hidden': 'true' }, svg('svg', { viewBox: '0 0 46 46' }, svg('path', { d: 'M23 3c11 0 20 8 20 19 0 12-9 21-21 21C10 43 3 34 3 23 3 12 12 4 25 4' })), h('b', null, '幻')),
+      h('div', { class: 'wtext' },
+        h('h2', null, quiet ? t('nextQuiet', { n: mins }) : t('nextTitle')),
+        h('p', { class: 'said' }, n.said ? n.said.text : t('nextDefault')),
+        !quiet && h('p', { class: 'since' }, mins < 1 ? t('sinceNow') : t('since', { n: mins })),
+        (quiet || !R.connected) && h('p', { class: 'wnote' }, !R.connected ? t('offline') : t('nextQuietNote')))))
   }
   async function retract(s, a) {
     try { await fetch('api/retract', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sheet: s.id, seq: a.seq }) }) } catch {}
@@ -442,7 +482,7 @@
   }
   // the clock behind "it runs long", "nobody reads" and the seconds left to change one's mind
   setInterval(() => {
-    if (els.wait && els.wait.firstChild) updateWait()
+    if (els.wait) updateWait()
     const line = els.bar && els.bar.querySelector('.sealline'), s = sheetById(R.current)
     if (line && s && R.mode === 'live') { const txt = sealLine(s, sealOf(s)); if (line.textContent !== txt) line.textContent = txt }
   }, 1000)
@@ -856,6 +896,7 @@
     R.replies = st.replies || {}
     R.listening = st.listening || {}
     R.working = st.working || {}
+    R.next = st.next || null
     if (st.now) R.skew = Date.parse(st.now) - Date.now()
     R.project = st.project || R.project
     // a new round: the old picks, values and notes belong to the old one
@@ -867,7 +908,13 @@
     const added = R.sheets.filter(s => !before.has(s.id))
     const cur = sheetById(R.current)
     const curDone = !cur || ['sealed', 'retake', 'left'].includes(statusOf(cur.id))
-    if (added.length && curDone) return go(added[added.length - 1].id, { force: true })
+    if (added.length && before.size) {
+      const nx = added[added.length - 1]
+      if (document.hidden) { R.unseenTitle += added.length; document.title = `(${R.unseenTitle}) ${R.baseTitle || document.title}` }
+      // the sheet the user was waiting for comes in by itself; otherwise it is announced
+      if (curDone) { R.arrived = nx.id; return go(nx.id, { force: true }) }
+      toast(t('newToast', { x: nx.title }), () => { R.arrived = nx.id; go(nx.id) })
+    }
     if (cur && rounds[cur.id] !== undefined && rounds[cur.id] !== cur.round) {
       // the agent redrew this sheet: start it again, the old draft no longer applies
       R.arrived = cur.id
@@ -915,6 +962,8 @@
 
   R.start = function start(boot) {
     initTheme()
+    R.baseTitle = document.title
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && R.unseenTitle) { R.unseenTitle = 0; document.title = R.baseTitle } })
     R.mode = boot.mode || 'live'
     R.project = boot.project || ''
     const first = (boot.sheets || []).find(s => s.lang)
