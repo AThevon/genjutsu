@@ -34,6 +34,12 @@ and may not contain `<`. A fixed or absolute element stays inside its frame. Wri
 thesis would render, with the project's real copy when you have it; a mockup is a proposal,
 never the build.
 
+A mockup is drawn at 1280 pixels wide (`width` changes it) and its card shows the top of it at
+16:10, the first 800 pixels: keep what the user must see inside them, and capture the sheet
+(`shot`) to check that nothing is cut. When the mockup is a whole page, give its `height` in
+pixels: a click opens it full screen at that height, the whole page to zoom and scroll through.
+Faces load before the mockup shows, so the layout never jumps from a fallback to the real face.
+
 ## motion and variants
 
 The specimen plays on a **stage**: `{"preset": ..., "label": ..., "height": ..., "background": ...}`,
@@ -131,7 +137,7 @@ component's root: write every state selector both ways, `.btn:is(:hover,[data-st
 | `world` | Where it comes from: the objects and places it borrows. |
 | `palette` | Colours, or `{"name", "value"}`. |
 | `type`, `motion`, `allowed` | One line each: the faces, the interaction thesis with its values, the allowed patterns. |
-| `viewport` | `{"html", "css"}` or `{"image"}`: the first viewport, drawn at 1440 wide. |
+| `viewport` | `{"html", "css"}` or `{"image"}`: the first viewport, drawn at 1280 wide; `height` for the whole page. |
 | `fonts` | The faces the viewport uses, `{"family", "weight", "source"}`. |
 | `details` | Optional: what else, behind a fold. |
 

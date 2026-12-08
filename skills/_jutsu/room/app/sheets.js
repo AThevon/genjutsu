@@ -90,9 +90,13 @@
     if (content.video) { box.append(h('video', { src: ctx.fileURL(content.video), muted: true, loop: true, autoplay: true, playsinline: true })); return box }
     const widths = { desktop: content.width || 1280, mobile: 390 }
     let dev = 'desktop'
+    // the whole page, when the agent gave its height: the card shows its top, full screen shows it all
+    const page = Number(content.height)
+    if (page >= 200 && page <= 8000) { box.dataset.pageW = String(widths.desktop); box.dataset.pageH = String(Math.round(page)) }
     const fonts = (opts.fonts || []).filter(f => f && f.source === 'google').map(f => {
       const w = [].concat(f.weights || f.weight || [400, 700]).map(Number).filter(Boolean).sort((a, b) => a - b).join(';')
-      return `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(f.family).replace(/%20/g, '+')}:wght@${w}&display=swap">`
+      // display=block: the fallback never draws, so the layout never jumps when the face arrives
+      return `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=${encodeURIComponent(f.family).replace(/%20/g, '+')}:wght@${w}&display=block">`
     }).join('')
     const doc = `<!doctype html><html><head><meta charset="utf-8">${fonts}<style>html,body{margin:0}${cssClean(content.css)}</style></head><body>${sanitize(content.html)}</body></html>`
     const ifr = h('iframe', { sandbox: '', title: opts.note || 'mockup', loading: 'lazy', referrerpolicy: 'no-referrer' })
@@ -436,7 +440,8 @@
       const w = vid.videoWidth || 1280, hh = vid.videoHeight || 720
       return { node: h('video', { src: vid.currentSrc || vid.src, muted: true, loop: true, autoplay: true, playsinline: true }), w, h: hh, kind: 'video' }
     }
-    const w = px(ifr.style.width) || 1280, hh = px(ifr.style.height) || Math.round(w / 1.6)
+    const w = px(ifr.style.width) || 1280
+    const hh = (src.dataset.pageH && Number(src.dataset.pageW) === w ? Math.max(Number(src.dataset.pageH), px(ifr.style.height)) : 0) || px(ifr.style.height) || Math.round(w / 1.6)
     const f = h('iframe', { sandbox: '', referrerpolicy: 'no-referrer', title: ifr.title || 'mockup', tabindex: '-1' })
     f.srcdoc = ifr.srcdoc
     Object.assign(f.style, { width: `${w}px`, height: `${hh}px` })
@@ -519,6 +524,13 @@
       content.innerHTML = ''
       content.style.width = `${c.w}px`; content.style.height = `${c.h}px`
       content.append(c.node)
+      // a mockup shows once its page has loaded, faces included: never a half-drawn layout
+      const frames = [...content.querySelectorAll('iframe')]
+      if (frames.length) {
+        content.classList.add('loading')
+        Promise.all(frames.map(f => new Promise(r => { f.addEventListener('load', r, { once: true }); setTimeout(r, 2500) })))
+          .then(() => { if (my === token) content.classList.remove('loading') })
+      } else content.classList.remove('loading')
       const lb = labelOf(st.src)
       title.textContent = lb.title
       el.setAttribute('aria-label', lb.title || R.t('viewOpen'))
