@@ -100,7 +100,9 @@
       say: 'A word for the agent (optional)', sayAsk: 'Your question about this sheet', steer: 'Steer', noting: 'Blue pencil: click where the note goes. Esc to stop.',
       notePh: 'What should change here?', save: 'Pin', remove: 'Remove', you: 'you', agent: 'agent', thread: 'Thread', thesis: 'Interaction thesis',
       vthesis: 'Visual thesis', allowed: 'Allowed patterns', copyTitle: 'Copy this for the agent', copy: 'Copy', copied: 'Copied', copyHelp: 'This page cannot reach the agent by itself. Paste this in the conversation.',
-      help: 'Keys', close: 'Close', theme: 'Theme', waiting: 'waiting for the agent', sealedLine: 'Confirmed. The agent goes on from here.', sealedStatic: 'Confirmed. Paste the answer into the conversation.',
+      help: 'Keys', close: 'Close', theme: 'Theme', waiting: 'waiting for the agent', sealedLine: 'Confirmed. The agent goes on from here.',
+      changeMind: 'Change my mind', holdLine: 'Confirmed. The agent takes it in {n} s.', unreadLine: 'Confirmed. The agent has not taken it yet.',
+      readLine: 'Confirmed, the agent has it. To change your mind, tell it in the conversation.', sealedStatic: 'Confirmed. Paste the answer into the conversation.',
       larger: 'Larger', leave: 'Leave without answering', nothing: 'No sheet yet. The agent posts one when it has something to show.',
       platform: 'Drawn in the browser: timing and curve are exact, rendering is an approximation of {p}.', reset: 'Reset',
       newSheet: 'new',
@@ -121,7 +123,9 @@
       say: "Un mot pour l'agent (facultatif)", sayAsk: 'Ta question sur cette feuille', steer: 'Orienter', noting: 'Crayon bleu : clique où va la note. Échap pour arrêter.',
       notePh: 'Que faut-il changer ici ?', save: 'Épingler', remove: 'Retirer', you: 'toi', agent: 'agent', thread: 'Fil', thesis: "Thèse d'interaction",
       vthesis: 'Thèse visuelle', allowed: 'Motifs permis', copyTitle: "À copier pour l'agent", copy: 'Copier', copied: 'Copié', copyHelp: "Cette page ne joint pas l'agent seule. Colle ceci dans la conversation.",
-      help: 'Touches', close: 'Fermer', theme: 'Thème', waiting: "en attente de l'agent", sealedLine: "Validé. L'agent repart de là.", sealedStatic: 'Validé. Colle la réponse dans la conversation.',
+      help: 'Touches', close: 'Fermer', theme: 'Thème', waiting: "en attente de l'agent", sealedLine: "Validé. L'agent repart de là.",
+      changeMind: "Changer d'avis", holdLine: "Validé. L'agent le prend dans {n} s.", unreadLine: "Validé. L'agent ne l'a pas encore pris.",
+      readLine: "Validé, l'agent l'a pris. Pour changer d'avis, dis-le-lui dans la conversation.", sealedStatic: 'Validé. Colle la réponse dans la conversation.',
       larger: 'Agrandir', leave: 'Partir sans répondre', nothing: "Pas encore de feuille. L'agent en pose une quand il a de quoi montrer.",
       platform: 'Dessiné dans le navigateur : timing et courbe exacts, rendu approché de {p}.', reset: 'Rétablir',
       newSheet: 'nouvelle',
@@ -402,8 +406,46 @@
     try { await fetch('api/retract', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sheet: s.id, seq: a.seq }) }) } catch {}
     await refresh()
   }
-  // the clock behind "it runs long" and "nobody reads": the banner redraws only when its words change
-  setInterval(() => { if (els.wait && els.wait.firstChild) updateWait() }, 1000)
+  // The seal of this round on a confirmed sheet. The server holds it a few seconds before the
+  // agent gets it: until the agent has read it, the user can change their mind.
+  function sealOf(s) {
+    return (R.answers[s.id] || []).filter(a => a.action === 'seal' && !a.stale && (a.round === undefined || a.round === (s.round || 1))).pop() || null
+  }
+  function canChangeMind(a) { return R.mode === 'static' || !a.consumed }
+  function sealLine(s, a) {
+    if (R.mode === 'static') return t('sealedStatic')
+    if (!a) return t('sealedLine')
+    if (a.consumed) return t('readLine')
+    const left = a.hold ? Math.ceil((Date.parse(a.hold) - serverNow()) / 1000) : 0
+    if (left > 0 && R.listening[s.id]) return t('holdLine', { n: left })
+    return t('unreadLine')
+  }
+  async function changeMind(s, a) {
+    const d = draft(s.id)
+    // the choice comes back as the draft: change a card, or confirm it again
+    d.pick = [].concat(a.pick === undefined ? [] : a.pick)
+    if (a.other) d.other = a.other
+    if (a.text && !d.text) d.text = a.text
+    if (R.mode === 'static') {
+      a.stale = true
+      R.status[s.id] = 'open'
+    } else {
+      let r
+      try { r = await fetch('api/retract', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sheet: s.id, seq: a.seq }) }) } catch {}
+      // too late: the agent took it meanwhile, the bar now says so
+      if (!r || !r.ok) { await refresh(); return }
+      R.status[s.id] = 'open'
+      a.stale = true
+    }
+    renderSheet(); renderCuts(); renderBar()
+    await refresh()
+  }
+  // the clock behind "it runs long", "nobody reads" and the seconds left to change one's mind
+  setInterval(() => {
+    if (els.wait && els.wait.firstChild) updateWait()
+    const line = els.bar && els.bar.querySelector('.sealline'), s = sheetById(R.current)
+    if (line && s && R.mode === 'live') { const txt = sealLine(s, sealOf(s)); if (line.textContent !== txt) line.textContent = txt }
+  }, 1000)
 
   function toast(text, action) {
     const old = document.querySelector('.toast-room')
@@ -476,7 +518,8 @@
     const n = d.notes.length, tn = d.tuned.size
     if (tn) info.append(h('span', { class: 'pencil' }, tn === 1 ? t('tuned1') : t('tuned', { n: tn })), h('button', { class: 'chip', onclick: resetTuned }, t('reset')))
     if (n) info.append(h('span', { class: 'pencil' }, n === 1 ? t('note1') : t('notes', { n })))
-    if (locked && !waitingTake) info.append(h('span', null, t(R.mode === 'static' ? 'sealedStatic' : 'sealedLine')))
+    const mind = st === 'sealed' ? sealOf(s) : null
+    if (locked && !waitingTake) info.append(h('span', { class: 'sealline' }, sealLine(s, mind)))
 
     const msg = h('div', { class: 'msg' })
     if (d.retaking && (STEERS[s.kind] || []).length) {
@@ -504,7 +547,10 @@
         sealBtn = h('button', { class: 'btn seal', disabled: !batch.length, title: batch.length > 1 ? t('confirmList', { list: batch.map(x => x.title).join(' · ') }) : null, onclick: () => confirmAll() },
           h('span', { class: 'label' }, label))
         acts.append(sealBtn)
-      } else if (ask !== 'none' && locked && toConfirm().length) {
+      } else if (mind && canChangeMind(mind)) {
+        acts.append(h('button', { class: 'btn small', onclick: () => changeMind(s, mind) }, t('changeMind')))
+      }
+      if (ask !== 'none' && locked && !d.retaking && toConfirm().length) {
         // this sheet is done, others wait with a pick: confirm them from here too
         const batch = toConfirm()
         acts.append(h('button', { class: 'btn seal', title: t('confirmList', { list: batch.map(x => x.title).join(' · ') }), onclick: () => confirmAll() },
@@ -802,6 +848,7 @@
 
   function applyState(st) {
     const before = new Set(R.sheets.map(s => s.id))
+    const sealedBefore = R.current ? statusOf(R.current) === 'sealed' : null
     const rounds = Object.fromEntries(R.sheets.map(s => [s.id, s.round]))
     R.sheets = st.sheets || []
     R.status = st.status || {}
@@ -827,6 +874,11 @@
       return go(cur.id, { force: true })
     }
     if (!R.current && R.sheets.length) return go(R.sheets[R.sheets.length - 1].id)
+    // confirmed or reopened elsewhere (another tab, a change of mind): the sheet's lock and stamp follow
+    if (cur && els.sheet && sealedBefore !== null && sealedBefore !== (statusOf(cur.id) === 'sealed')) {
+      renderSheet(); updateWait(); renderCuts(); renderChrome(); renderBar()
+      return
+    }
     // a reply or an answer changed: redraw the thread only
     if (cur && els.sheet) {
       const old = els.sheet.querySelector('.thread') || els.sheet.querySelector('.notes-layer').previousElementSibling

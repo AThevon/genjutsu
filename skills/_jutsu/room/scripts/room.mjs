@@ -50,6 +50,8 @@ const VERSION = 1
 const IDLE_MS = 6 * 60 * 60 * 1000
 const MAX_SHEET = 8 * 1024 * 1024
 const MAX_ANSWER = 256 * 1024
+// A confirmed choice waits this long before the agent gets it: the page can still change its mind.
+const HOLD_MS = 5000
 const MAX_FILE = 20 * 1024 * 1024
 
 const TYPES = {
@@ -485,6 +487,7 @@ function serve(argv) {
   const persist = () => writeJSON(join(dir, 'state.json'), state)
   const clients = new Set()
   const waiters = new Map() // sheet id -> Set of { res, timer }
+  const holds = new Map() // sheet id -> the timer that hands a held answer over when its hold ends
   let lastSeen = Date.now()
 
   const push = (type, data) => {
@@ -507,6 +510,12 @@ function serve(argv) {
     const set = waiters.get(id)
     if (!queue.length || !set || !set.size) return
     const answer = queue[0]
+    // a confirmed choice is held a few seconds, the time to change one's mind
+    const left = answer.hold ? Date.parse(answer.hold) - Date.now() : 0
+    if (left > 0) {
+      if (!holds.has(id)) holds.set(id, setTimeout(() => { holds.delete(id); deliver(id) }, left + 20))
+      return
+    }
     // the newest wait gets it: an older one may belong to a run that moved on
     const w = [...set].pop()
     set.delete(w)
@@ -619,6 +628,7 @@ function serve(argv) {
         answer.round = current
         answer.seq = ++state.seq
         answer.at = new Date().toISOString()
+        if (answer.action === 'seal') answer.hold = new Date(Date.now() + HOLD_MS).toISOString()
         ;(state.answers[id] ||= []).push(answer)
         if (state.answers[id].length > 200) state.answers[id] = state.answers[id].slice(-200)
         state.status[id] = { seal: 'sealed', retake: 'retake', ask: 'asked', leave: 'left', note: state.status[id] || 'open' }[answer.action] || 'open'
@@ -948,6 +958,16 @@ async function selfTest() {
   await capture(() => cmdOpen(['open', redrawnFile, '--project', project, '--no-open']))
   const after = await stateNow()
   check(after.sheets.find(s => s.id === 'thesis').round === roundNow + 1 && after.status.thesis === 'open' && !after.working.thesis, 'an unchanged repost after a retake is still a new round')
+
+  // A change of mind: a confirmed choice is held a few seconds before the agent gets it.
+  const round3 = after.sheets.find(s => s.id === 'thesis').round
+  const s1 = JSON.parse((await post('/api/answer', { sheet: 'thesis', action: 'seal', round: round3 })).text)
+  check(await capture(() => cmdWait(['wait', 'thesis', '--project', project, '--timeout', '2'])) === 3, 'a confirmed choice is held before the agent gets it')
+  check((await post('/api/retract', { sheet: 'thesis', seq: s1.seq })).status === 200 && (await stateNow()).status.thesis === 'open', 'the user can change their mind while it is held')
+  const s2 = JSON.parse((await post('/api/answer', { sheet: 'thesis', action: 'seal', round: round3 })).text)
+  const t0 = Date.now()
+  check(await capture(() => cmdWait(['wait', 'thesis', '--project', project, '--timeout', '15'])) === 0 && Date.now() - t0 > 2500, 'the held choice reaches the agent once its hold ends')
+  check((await post('/api/retract', { sheet: 'thesis', seq: s2.seq })).status === 409, 'a choice the agent took stays')
 
   check(await capture(() => cmdReply(['reply', 'thesis', 'because', 'it', 'settles', '--project', project])) === 0, 'reply posts on the sheet')
   const st = await fetchText(`http://127.0.0.1:${info.port}/r/${info.token}/api/state`)

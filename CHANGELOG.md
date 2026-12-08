@@ -45,6 +45,10 @@ night theme. Eight kinds of sheet:
   its card to fill the screen at its own size: zoom with the wheel, a pinch, a double click or
   `+` and `-`, pan by dragging, step through the sheet's other visuals with the arrows, and pick
   the card from there. A click anywhere else on the card still picks it.
+- **A change of mind.** A confirmed choice waits five seconds before the agent takes it, and the
+  bar counts them down: "Change my mind" reopens the sheet with your pick still on it. While the
+  agent is not listening the button stays; once the agent has the choice, the bar says so and
+  tells you to say it in the conversation.
 - **A retake, before your eyes.** Ask for a retake and the sheet steps back under a banner that
   says only what is true: asked, read by the agent, what the agent says it is changing (`working`),
   then the new take lands in place and says so. You carry on with the other sheets meanwhile; a

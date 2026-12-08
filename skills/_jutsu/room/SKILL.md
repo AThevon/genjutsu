@@ -33,7 +33,9 @@ What a sentence in a chat cannot do, the room does:
 - **The choice is confirmed.** The user picks by clicking a card, sheet after sheet, and one click
   on Confirm (or Ctrl or Cmd and Enter) seals every sheet with a pick at once: you may receive
   several answers in a row, one per sheet, each through its own `wait`. The page shows when you
-  have received each.
+  have received each. A confirmed choice reaches `wait` five seconds after the click: until you
+  have read it, the user can change their mind and pick again. Once read, it stays; a change of
+  mind after that comes to you in the conversation.
 
 It runs on Node 18 or later with no dependency: `scripts/room.mjs` serves the page on the loopback
 with a random token in every URL, and nothing of the project leaves the machine except the
