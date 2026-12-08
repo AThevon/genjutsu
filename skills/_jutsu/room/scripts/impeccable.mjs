@@ -125,7 +125,9 @@ export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', ro
       kicker: String(kicker).slice(0, 60) || undefined,
       world: c.lineage || undefined,
       palette: Array.isArray(c.palette) ? c.palette.filter(x => typeof x === 'string' || (x && x.value)) : undefined,
-      motion: c.motion || undefined, allowed: c.allowed || undefined,
+      motion: c.motion || undefined,
+      // the room labels the line itself: a leading "Allowed patterns:" would say it twice
+      allowed: c.allowed ? String(c.allowed).replace(/^\s*allowed patterns\s*:\s*/i, '') : undefined,
       facts: facts.slice(0, 12),
       quiet: c.verdict === 'declined' || c.kind === 'canon' || undefined,
     }
