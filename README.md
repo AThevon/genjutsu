@@ -111,6 +111,6 @@ genjutsu vendors the design dataset and search engine of [nextlevelbuilder/ui-ux
 [MIT](LICENSE). genjutsu is free; if it saved you a few rounds of generic output, you can [sponsor its development](https://github.com/sponsors/AThevon).
 
 <p align="center">
-  Built by <a href="https://athevon.dev"><strong>Adrien Thevon</strong></a>, software engineer in Toulouse. Also mine: <a href="https://github.com/AThevon/TokenEater">TokenEater</a>, a native macOS monitor for Claude usage limits, and <a href="https://github.com/AThevon/worktigre">worktigre</a>, a git worktree manager.<br />
+  Built by <a href="https://athevon.dev"><strong>Adrien Thevon</strong></a>, software engineer in Toulouse. Also mine: <a href="https://github.com/AThevon/TokenEater">TokenEater</a>, a native macOS monitor for Claude usage limits, and <a href="https://wibble.pet">wibble</a>, a small 3D creature that lives on your Mac desktop.<br />
   <sub>Formerly <code>creative-excellence</code> (v2.x): the migration steps are in <a href="./CHANGELOG.md#v300---2026-04-26">CHANGELOG.md, v3.0.0</a>. Not related to Higgsfield Genjutsu, the video tool.</sub>
 </p>
