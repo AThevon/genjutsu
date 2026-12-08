@@ -142,6 +142,21 @@ component's root: write every state selector both ways, `.btn:is(:hover,[data-st
 | `viewport` | `{"html", "css"}` or `{"image"}`: the first viewport, drawn at 1280 wide; `height` for the whole page. |
 | `fonts` | The faces the viewport uses, `{"family", "weight", "source"}`. |
 | `details` | Optional: what else, behind a fold. |
+| `kicker` | Optional: one short line above the name ("the roll", "challenger · competitive"). |
+| `facts` | Optional: up to twelve `{"label", "text"}` lines under the others (materials, risk, what was raised). |
+| `inspiration` | Optional: up to three `{"image", "label"}`, what the direction draws from, shown small and labelled, never as the build. |
+| `quiet` | Optional: `true` draws the card stepped back, without its first viewport (a declined challenger, the category's standard). Still pickable. |
+
+**Impeccable's hand.** `node room.mjs impeccable <payload.json> --out <sheet.json>` turns a
+payload written for Impeccable's decision page (`serve-question --schema`) into this sheet: the
+roll, the pick, the challengers by verdict, the declined ones quiet, the category standard last
+(id `canon`), each card's `html` first-viewport file drawn in full, its catalog art as
+inspiration, its `motion` and `allowed` keys as their own lines. The sheet's retake offers the
+re-roll registers, and `wait` adds an `impeccable` field to the answer, Impeccable's ANSWER:
+`{"optionId"}` for a pick, `{"optionId": "reroll", "register", "steer"}` for a retake.
+
+Any sheet may set `steers`, up to six words, for the words its retake offers in place of the
+kind's own.
 
 `canon`: the id of the direction that is the category's default, when one is shown for contrast.
 

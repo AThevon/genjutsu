@@ -121,10 +121,10 @@
     const multi = (s.options || []).length > 1
     const head = h(multi ? 'button' : 'div', { class: 'option-head', onclick: multi ? () => ctx.pick(o.id) : undefined },
       h('span', { class: 'letter' }, letter, svg('svg', { viewBox: '0 0 46 46', 'aria-hidden': 'true' }, svg('path', { d: 'M23 3c11 0 20 8 20 19 0 12-9 21-21 21C10 43 3 34 3 23 3 12 12 4 25 4' }))),
-      h('span', { class: 'nm' }, o.name || o.label, s.canon === o.id && h('span', { class: 'canon' }, ctx.lang === 'fr' ? 'le défaut de la catégorie' : "the category's default")),
+      h('span', { class: 'nm' }, o.kicker && h('span', { class: 'kick' }, o.kicker), o.name || o.label, s.canon === o.id && h('span', { class: 'canon' }, ctx.lang === 'fr' ? 'le défaut de la catégorie' : "the category's default")),
       h('span', { class: 'pk' }, ctx.lang === 'fr' ? 'choisie' : 'picked'),
       (o.summary || o.thesis) && h('span', { class: 'sum' }, o.summary || o.thesis), extraHead)
-    return h('section', { class: 'option', 'data-option': o.id }, head, h('div', { class: 'option-body' }, body))
+    return h('section', { class: `option${o.quiet ? ' quiet' : ''}`, 'data-option': o.id }, head, h('div', { class: 'option-body' }, body))
   }
   function picker(el) {
     return ids => el.querySelectorAll('[data-option]').forEach(n => n.classList.toggle('picked', ids.includes(n.getAttribute('data-option'))))
@@ -301,12 +301,20 @@
     s.options.forEach((o, i) => {
       const pal = (o.palette || []).map(c => (typeof c === 'object' ? c.value : c))
       const line = (k, v) => v && h('div', null, h('span', { class: 'k' }, k), v)
-      const view = o.viewport ? frame(o.viewport, ctx, { note: `${o.name} · first viewport`, aspect: o.viewport.aspect || '16 / 10', fonts: o.fonts }) : o.image ? frame({ image: o.image }, ctx, { note: o.name }) : null
-      const body = h('div', { class: 'dir' }, view,
+      // a quiet card (a direction stepped back) shows no first viewport, only its read
+      const view = o.quiet ? null : o.viewport ? frame(o.viewport, ctx, { note: `${o.name} · first viewport`, aspect: o.viewport.aspect || '16 / 10', fonts: o.fonts }) : o.image ? frame({ image: o.image }, ctx, { note: o.name }) : null
+      // what a direction draws from, small and labelled: never the promise of the build
+      const insp = (o.inspiration || []).length ? h('div', { class: 'insp' }, o.inspiration.map(x => h('figure', { 'data-insp': '' },
+        frame({ image: x.image }, ctx, { note: `${o.name} · ${fr ? 'inspiration' : 'inspiration'}`, aspect: '4 / 3', devices: false }),
+        h('figcaption', null, fr ? 'inspiration' : 'inspiration', x.label ? ` · ${x.label}` : '')))) : null
+      // an inspiration that does not load leaves, rather than showing its alt text
+      if (insp) insp.querySelectorAll('img').forEach(img => img.addEventListener('error', () => { const f = img.closest('[data-insp]'); if (f) f.remove() }, { once: true }))
+      const body = h('div', { class: 'dir' }, view, insp,
         h('div', { class: 'lines' },
           line(fr ? 'monde' : 'world', o.world), line(fr ? 'histoire' : 'story', o.story),
           pal.length ? h('div', null, h('span', { class: 'k' }, fr ? 'palette' : 'palette'), h('div', { class: 'chips' }, pal.map(c => h('i', { style: { background: c }, title: c })))) : null,
           line('type', o.type), line(fr ? 'mouvement' : 'motion', o.motion), line(fr ? 'motifs permis' : 'allowed patterns', o.allowed),
+          (o.facts || []).map(f => line(f.label, f.text)),
           o.details && h('details', null, h('summary', { class: 'hintline', style: { cursor: 'pointer' } }, fr ? 'détails' : 'details'), h('p', { style: { marginTop: '6px', fontSize: '13.5px' } }, o.details))))
       el.append(optionCard(s, o, i, ctx, body))
     })

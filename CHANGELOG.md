@@ -2,6 +2,40 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## v4.4.0 - 2026-12-08
+
+Impeccable's hand, in the room. bunshin lets Impeccable draw the direction: its roll, its
+challengers and their raises, its pick, the category standard. Until now that hand was shown on a
+page of Impeccable's own, beside the room, so one run had two places to answer in, and on a
+remote machine Impeccable's page did not start at all. Now the same hand lands in the room as one
+more sheet, answered like every other gate, with what the room adds: the new hand landing in
+place after a re-roll, notes pinned on a card, a change of mind, every agent.
+
+### Added
+
+- **`room.mjs impeccable`** turns the payload bunshin writes for Impeccable's decision page (the
+  shape `serve-question --schema` prints) into a `directions` sheet: the roll, Impeccable's pick,
+  the challengers by verdict, the declined ones stepped back, the category standard last; each
+  card's first-viewport HTML file drawn in full, not as a skeleton; its catalog art small and
+  labelled as inspiration, never as the promise of the build; genjutsu's interaction thesis and
+  allowed patterns on their own lines. A retake offers Impeccable's re-roll registers (plain,
+  safer, bolder), and `wait` adds an `impeccable` field to the answer, in the shape of
+  Impeccable's ANSWER, so the flow reads it as it would read the page's.
+- The `directions` sheet gains `kicker`, `facts`, `inspiration` and `quiet` on a card, and any
+  sheet gains `steers`, the words its retake offers.
+
+### Changed
+
+- **bunshin never opens Impeccable's page.** The direction round writes the same payload, then
+  posts it to the room; a re-roll re-seeds and lands under the same sheet. Impeccable still leads
+  the interview, the roll, the contract, the detector, the finish review and DESIGN.md.
+- **Impeccable is found for any agent**, in any `.<agent>/skills` folder of the project or the
+  home folder, as genjutsu's own modules are since v4.3.0 (cast, paint and bunshin; a test of its
+  own in CI).
+- **Impeccable 4.13.2**: bunshin's Impeccable reference and `VERSIONS.md` follow it (the world
+  round in `new-work-world.md`, every card's `kind`, the challengers' `catalogId`, first-viewport
+  `html` cards).
+
 ## v4.3.0 - 2026-12-08
 
 genjutsu gets a room of its own. Until now a thesis was shown on a page written for the occasion,

@@ -121,7 +121,18 @@ decide, and the names in brackets are only what Claude Code calls them.
 Then, in one shell call:
 
 ```bash
-for d in .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"; do
+# Impeccable in any agent's skills folder: the common ones first, then any
+# .<agent>/skills or .<agent>/<x>/skills in the project, then in the home folder.
+imp_cands() {
+  printf '%s\n' .claude/skills/impeccable .agents/skills/impeccable "$HOME/.claude/skills/impeccable" "$HOME/.agents/skills/impeccable"
+  for imp_root in "$PWD" "$HOME"; do
+    find -L "$imp_root" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null | while read -r imp_top; do
+      case "$imp_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+      find -L "$imp_top" -mindepth 2 -maxdepth 3 -type d -path '*/skills/impeccable' 2>/dev/null
+    done
+  done
+}
+imp_cands | while read -r d; do
   # The entry file's name is assembled from parts: the bundle rewrites it when spelled out.
   e="$d/SKILL"
   if [ -f "$e.md" ]; then echo "impeccable: $d ($(sed -n 's/^version: //p' "$e.md" | head -1))"; break; fi
@@ -261,9 +272,11 @@ Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree
 <!-- genjutsu:shared:preview:end -->
 
 **How bunshin uses the preview gate.** Its only visual gate is the direction, and its only
-questions are the two gates, so it never opens the menu. With Impeccable, the decision page is
-the preview. Without it, the direction cards are a `directions` sheet in the room (mode A, the
-`room` module), announced in one line; where the room cannot run, its static page. The user can
+questions are the two gates, so it never opens the menu. The direction cards are a `directions`
+sheet in the room (mode A, the `room` module), announced in one line; where the room cannot run,
+its static page. With Impeccable, that sheet is Impeccable's own hand, converted by
+`room.mjs impeccable`: its roll, its challengers and its re-rolls, chosen in the room with every
+other gate, never on a page of its own. The user can
 still switch mode by saying so. Either way, the final report also goes to the room as a `report`
 sheet when the room was opened.
 
@@ -300,7 +313,7 @@ nothing. When it runs: the scaffold is the stack the scan finds, or the one the 
 when it also says installs are allowed (the shared rule above forbids any other install);
 otherwise plain static HTML and CSS, with no install (FOUNDATION, "On plain HTML and CSS"); the
 direction is the card the draw assigned,
-taken without serving the decision page, or without Impeccable the first of the three worlds
+taken without posting the direction sheet, or without Impeccable the first of the three worlds
 carried forward; an Impeccable that is not installed stays not installed; every gate answer is
 marked **UNVALIDATED** in the report.
 
@@ -642,8 +655,8 @@ the principles.
 ### 4. DIRECTION - the second gate
 
 Run the direction round of `references/impeccable.md`: seven worlds ordered before the draw, the
-draw, the challengers and their raises, the decision page, and the structured-question fallback
-only when the page cannot run or was closed unanswered. **Every card carries the interaction
+draw, the challengers and their raises, the hand as a `directions` sheet in the room, and the
+structured-question fallback only when the room cannot run or the sheet was left unanswered. **Every card carries the interaction
 thesis** (timing range, hover, scroll, forbidden patterns) **and its `Allowed patterns:` line**,
 inside a field the page actually shows, so one choice validates both theses. bunshin builds
 code-led, always. Without Impeccable, run the round that reference describes, in the room.
@@ -1055,7 +1068,8 @@ Nothing is committed, pushed or deployed until the user asks.
 |---------|---------|
 | "The user said go all out, I'll skip the summoning" | The tier is asked, every time. Going all out is a tier, and it has a price. |
 | "Research first, the questions will be better" | Nothing heavier than reading before the tier. Skim the sources at READ; that is enough to ask well. |
-| "I'll ask how they want to see the direction" | Two questions, no third. The decision page, or the room announced in one line. |
+| "I'll ask how they want to see the direction" | Two questions, no third. The room, announced in one line. |
+| "Impeccable has its own decision page, I'll open that one" | The hand goes to the room (`room.mjs impeccable`): one place for every gate. Impeccable's page is never opened. |
 | "I'll let a clone do the home page too" | The signature surface is yours. It is the reference every clone copies. |
 | "Two clones can share the stylesheet, it is one line each" | One owner per file. Shared needs are requests. |
 | "The build is green in the project folder, good enough" | Clones build in copies. A green build in a shared tree proves nothing. |

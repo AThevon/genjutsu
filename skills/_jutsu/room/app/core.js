@@ -562,9 +562,9 @@
     if (locked && !waitingTake) info.append(h('span', { class: 'sealline' }, sealLine(s, mind)))
 
     const msg = h('div', { class: 'msg' })
-    if (d.retaking && (STEERS[s.kind] || []).length) {
+    if (d.retaking && (s.steers || STEERS[s.kind] || []).length) {
       msg.append(h('div', { class: 'steer' }, h('span', { class: 'lbl' }, t('steer')),
-        STEERS[s.kind].map(w => h('button', { class: 'chip', 'aria-pressed': d.steer === w ? 'true' : 'false', onclick: () => { d.steer = d.steer === w ? '' : w; renderBar() } }, w))))
+        (s.steers || STEERS[s.kind]).map(w => h('button', { class: 'chip', 'aria-pressed': d.steer === w ? 'true' : 'false', onclick: () => { d.steer = d.steer === w ? '' : w; renderBar() } }, w))))
     }
     if (info.childNodes.length) msg.append(info)
     msg.append(field)
