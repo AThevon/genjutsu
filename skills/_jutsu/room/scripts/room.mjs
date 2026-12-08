@@ -284,6 +284,15 @@ async function cmdOpen(argv) {
     if (r.status !== 200) { console.error(`room: the server refused the sheet: ${r.text}`); return 5 }
     last = r.json; total = r.json.count; clients = r.json.clients
   }
+  // a restarted room: the tabs already open come back by themselves within a few seconds; wait for
+  // them rather than open one more
+  if (started && clients === 0 && (total > loaded.length || last.updated)) {
+    for (let i = 0; i < 20 && !clients; i++) {
+      await new Promise(r => setTimeout(r, 300))
+      const r = await request(info, 'GET', '/api/state').catch(() => null)
+      clients = (r && r.json && r.json.clients) || 0
+    }
+  }
   const url = roomURL(info, last.id)
   console.log(`room: ${url}`)
   console.log(`room: sheet ${last.id} (${last.kind}), ${total} in this room${last.updated ? ', updated in place' : ''}`)

@@ -953,10 +953,24 @@
     es.addEventListener('hello', () => { R.connected = true; refresh() })
     es.addEventListener('sheet', () => refresh())
     es.addEventListener('state', () => refresh())
-    es.addEventListener('closed', () => { R.closed = true; R.listening = {}; renderChrome(); es.close() })
+    es.addEventListener('closed', () => { R.closed = true; R.listening = {}; renderChrome(); es.close(); comeBack() })
     es.onerror = () => { R.connected = false; renderChrome() }
   }
   function poll() { setInterval(refresh, 2000) }
+  // A closed room may be started again (the agent restarts it): the page comes back to it by itself.
+  function comeBack() {
+    const t = setInterval(async () => {
+      try {
+        const r = await fetch('api/state', { cache: 'no-store' })
+        if (!r.ok) return
+        clearInterval(t)
+        R.closed = false; R.connected = true
+        applyState(await r.json())
+        renderChrome()
+        connect()
+      } catch {}
+    }, 2000)
+  }
 
   // ----------------------------------------------------------------- start
 
