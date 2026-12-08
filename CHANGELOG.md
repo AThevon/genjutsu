@@ -2,7 +2,7 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
-## v4.3.0 - 2026-12-07
+## v4.3.0 - 2026-12-08
 
 genjutsu gets a room of its own. Until now a thesis was shown on a page written for the occasion,
 or in a sentence, and the answer came back as a message. The room is one page per project, open
@@ -10,27 +10,28 @@ in your browser for the whole run, where every proposal lands as a sheet and is 
 sheet: the motion performed on one clock, the takes side by side, notes pinned where they apply.
 You pick by clicking a card, the other takes step back, and one click confirms every sheet you
 picked on. It reads without knowing a single easing: point at a take to see it again, slow it
-down, pick. The curves, the
-timeline and the values sit behind one switch, "Technical details", for whoever wants to tune by
-the number; what you tuned comes back to the agent as numbers, with the value they replaced.
+down, pick. The curves, the timeline and the values sit behind one switch, "Technical details",
+for whoever wants to tune by the number; what you tuned comes back to the agent as numbers, with
+the value they replaced. And it is live: stay on it and the next sheet, or the retake you asked
+for, lands in front of you while the page says what the agent is doing.
 
 ### Added
 
 - **The room** (`skills/_jutsu/room`): a module, a server with no dependency (`room.mjs`, Node 18
   or later) and the page it serves: rounded cards on a soft ground, simple by default, a day and a
-night theme. Eight kinds of sheet:
+  night theme. Eight kinds of sheet:
   - `motion`: the interaction thesis performed on a stage (nine presets, or the project's own
     markup cut down to what moves), each track's curve plotted from the easing the build will use
     (a GSAP ease or a spring is sampled into CSS `linear()`, never approximated), replay and slow
     motion; with Technical details on, the curve you can bend, a timeline with a millisecond
-    ruler, the bare numbers, reduced motion, onion skin, speeds down to a tenth, frame stepping. Easings are written in the build's own spelling: CSS, GSAP, Motion, Material
-    3, Compose and SwiftUI names, and springs in Motion, SwiftUI and Compose units.
+    ruler, the bare numbers, reduced motion, onion skin, speeds down to a tenth, frame stepping.
+    Easings are written in the build's own spelling: CSS, GSAP, Motion, Material 3, Compose and
+    SwiftUI names, and springs in Motion, SwiftUI and Compose units.
   - `variants`: the takes side by side on one clock; point at one to see it again on its own, or
     show them one at a time, each playing as it comes up.
   - `identity`: swatches you can retouch, contrast measured in the page and said in words (easy to
-    read, large text only, too faint for text), the faces loaded
-    for real (or labelled `not rendered in this session`), the scale, a first screen at desktop
-    and mobile width.
+    read, large text only, too faint for text), the faces loaded for real (or labelled `not
+    rendered in this session`), the scale, a first screen at desktop and mobile width.
   - `system`: every token category, each component in every state, light and dark side by side.
   - `directions`: bunshin's direction cards without Impeccable, the category's default shown for
     contrast.
@@ -67,8 +68,8 @@ night theme. Eight kinds of sheet:
 - **Safe by construction.** The room binds the loopback only unless you say otherwise, puts a
   random token in every URL, refuses any other Host, takes sheets only from the command line
   (the page cannot post one), keeps its key in a folder only you can open, sanitizes every mockup
-  and keeps it inside its own box, and runs under a strict CSP. Nothing leaves
-  the machine but the Google Fonts request an identity sheet makes when it names one.
+  and keeps it inside its own box, and runs under a strict CSP. Nothing leaves the machine but
+  the Google Fonts request an identity sheet makes when it names one.
 - **A static page** for hosts where a server cannot reach your browser (claude.ai, Cowork, a
   remote sandbox): the same sheets in one self-contained file, shown as an artifact; sealing it
   gives a block to paste back. On SSH, `open` prints the forward to run.
