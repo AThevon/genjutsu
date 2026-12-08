@@ -96,9 +96,9 @@ Cowork is tested before Claude Code on purpose: both can have a `~/.claude` tree
 | claude.ai | The room's static page (`room.mjs render`), produced as an artifact: everything plays, and the user pastes the answer back. Without Node in the sandbox, a self-contained page written by hand, as an artifact. | Written out in the conversation. |
 | Cowork | The room's static page as the host's persistent artifact. It outlives the turn, which is what a design system needs: the user comes back to it. | The host's inline widget, rendered in place. Right default for a short task. |
 | Claude Code | The room, served on the loopback and opened in the user's browser. On a remote machine, the line `room.mjs open` prints (an `ssh -L` forward, or `GENJUTSU_ROOM_URL`). With no browser the user can reach, the static page by the capability rule below. | Written out in the conversation. |
-| unknown (any other host) | The room when Node 18 or later runs and the user's browser can reach this machine; else the static page by the capability rule below. | Written out in the conversation. |
+| Codex, Cursor, Gemini CLI, any other agent (`unknown`) | The room, as on Claude Code: served on the loopback and opened in the user's browser by `room.mjs open`; `wait` runs in the background when the host can wake you, else in the foreground, again while it exits 3. With no browser the user can reach, the static page by the capability rule below: these hosts have no artifact, so the page opens in the user's browser or its path is given. | Written out in the conversation. |
 
-**The static page, by capability.** It needs one of three things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else the file opened in a browser the session can drive, if it has one; else its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. Without Node, write the page by hand under the same rule: self-contained, throwaway, carrying what the table below asks. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
+**The static page, by capability.** It needs one of four things, tried in this order: a tool in this session that renders HTML for the user (on Claude hosts, the artifact); else, when the user sits at this machine, `room.mjs render ... --open`, which opens it in their default browser; else the file opened in a browser the session can drive, if it has one; else its path handed to the user with one line on how to open it. Check the tools the session actually exposes rather than assuming any by name. Without Node, write the page by hand under the same rule: self-contained, throwaway, carrying what the table below asks. If nothing works, fall back to C rather than failing the gate: an inline preview always beats an aborted one.
 
 **B - live preview needs a project to write into.** On Cowork there often is not one, so offer A and C, and say in one line why B is missing instead of listing an option that cannot work.
 
@@ -389,8 +389,9 @@ GENJUTSU_SKILL_DIR="${GENJUTSU_SKILL_DIR:-${CLAUDE_SKILL_DIR}}"
 #      genjutsu bundle.
 #   1. This skill's own directory: its _jutsu, or the _jutsu next to it.
 #   2. ${CLAUDE_PLUGIN_ROOT}/skills/_jutsu, when Claude Code substituted it.
-#   3. Bounded probes: .claude/skills and .agents/skills from $PWD upward, then
-#      the skills directories installers write to, then /sessions (Cowork).
+#   3. Bounded probes: every agent's skills directory (.agents/skills,
+#      .claude/skills, .cursor/skills, .gemini/skills...) from $PWD upward, then
+#      in $HOME, then /sessions (Cowork).
 #   4. The Claude Code plugin cache, newest version. Last on purpose: an old
 #      plugin install must never win over a newer bundle.
 # Resolved from scratch every time. A cache was tried here and removed: after a
@@ -447,20 +448,41 @@ if [ -z "$SKILL_BASE" ] && [ -n "${CLAUDE_PLUGIN_ROOT}" ]; then
   SKILL_BASE="$(printf '%s\n' "${CLAUDE_PLUGIN_ROOT}/skills/_jutsu" | genjutsu_first_jutsu)"
 fi
 # 3. Bounded probes, following symlinks (npx links .claude/skills/<name> to
-# .agents/skills/<name>). The case guard stops the walk at "/", "." or "".
+# .agents/skills/<name>). Every agent the skills CLI installs for keeps its
+# skills in a hidden directory, one or two levels down (.agents/skills,
+# .cursor/skills, .gemini/skills, .config/opencode/skills,
+# .codeium/windsurf/skills...): after the common ones, any <dir>/.<x>/skills and
+# <dir>/.<x>/<y>/skills is read, so a new agent needs no new line here. The
+# case guard stops the walk at "/", "." or "".
+genjutsu_agent_skills() { # <dir>: the skills directories of every agent in it
+  for agent_dir; do
+    find -L "$agent_dir" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null |
+      while read -r agent_top; do
+        case "$agent_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+        find -L "$agent_top" -mindepth 1 -maxdepth 2 -type d -name skills 2>/dev/null
+      done
+  done
+}
+genjutsu_jutsu_in() { # <skills directory>: a genjutsu _jutsu in it
+  while read -r skills_dir; do
+    find -L "$skills_dir" -maxdepth 2 -type d -name _jutsu 2>/dev/null
+  done | genjutsu_first_jutsu
+}
 probe_dir="${PWD:-$(pwd)}"
 probe_n=0
 while [ -z "$SKILL_BASE" ] && [ "$probe_n" -lt 24 ]; do
   probe_n=$((probe_n + 1))
-  SKILL_BASE="$(find -L "$probe_dir/.claude/skills" "$probe_dir/.agents/skills" -maxdepth 2 -type d -name _jutsu 2>/dev/null | genjutsu_first_jutsu)"
+  SKILL_BASE="$(printf '%s\n' "$probe_dir/.claude/skills" "$probe_dir/.agents/skills" | genjutsu_jutsu_in)"
+  [ -z "$SKILL_BASE" ] && SKILL_BASE="$(genjutsu_agent_skills "$probe_dir" | genjutsu_jutsu_in)"
   case "$probe_dir" in /|.|"") break ;; esac
   probe_dir="$(dirname "$probe_dir")"
 done
 for probe_root in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.codex/skills" \
     "$HOME/.cursor/skills" /mnt/.claude/skills; do
   [ -z "$SKILL_BASE" ] && [ -d "$probe_root" ] || continue
-  SKILL_BASE="$(find -L "$probe_root" -maxdepth 2 -type d -name _jutsu 2>/dev/null | genjutsu_first_jutsu)"
+  SKILL_BASE="$(printf '%s\n' "$probe_root" | genjutsu_jutsu_in)"
 done
+[ -z "$SKILL_BASE" ] && SKILL_BASE="$(genjutsu_agent_skills "$HOME" | genjutsu_jutsu_in)"
 if [ -z "$SKILL_BASE" ] && [ -d /sessions ]; then
   SKILL_BASE="$(find -L /sessions -maxdepth 8 -type d -path '*/.claude/skills/*/_jutsu' 2>/dev/null | genjutsu_first_jutsu)"
 fi
@@ -481,8 +503,8 @@ if [ -z "$SKILL_BASE" ]; then
   echo "    claude.ai    upload genjutsu.zip in Customize > Skills" >&2
   echo "  npx skills add AThevon/genjutsu installs the pipelines without their modules." >&2
   echo "  Tried: /mnt/skills/plugins, /mnt/skills/user, GENJUTSU_SKILL_DIR (${GENJUTSU_SKILL_DIR:-empty}) and its parent," >&2
-  echo "         \$CLAUDE_PLUGIN_ROOT, .claude/skills and .agents/skills from \$PWD upward," >&2
-  echo "         ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills," >&2
+  echo "         \$CLAUDE_PLUGIN_ROOT, every agent's skills directory (.<agent>/skills) from \$PWD upward," >&2
+  echo "         ~/.agents/skills, ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, ~/.<agent>/skills," >&2
   echo "         /mnt/.claude/skills, /sessions, ~/.claude/plugins/cache." >&2
   echo "genjutsu: stop the pipeline here and show this message to the user." >&2
   return 1 2>/dev/null || exit 1

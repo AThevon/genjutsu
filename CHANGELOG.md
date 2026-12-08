@@ -82,6 +82,16 @@ for, lands in front of you while the page says what the agent is doing.
 
 ### Changed
 
+- **Every agent, officially.** genjutsu is for Claude Code, Codex, Cursor, Gemini CLI, OpenCode,
+  GitHub Copilot and every other agent the skills CLI installs into, no longer Claude Code with
+  the others untested on the side. Nothing in a run needs a Claude tool: the room opens in the
+  user's own browser, `wait` runs in the foreground in slices under the host's command limit when
+  it cannot run in the background, and on a host without artifacts the static page opens in the
+  browser (`room.mjs render --open`) or is handed over as a path. The skills find their modules in
+  any agent's skills directory (`.<agent>/skills` and `.<agent>/<x>/skills`, in the project and in
+  the home folder), so a new agent needs no new line. `bunshin` still needs an agent that can run
+  subagents, and says so where it cannot. Claude Code stays the one the maintainer runs; a
+  problem on another agent is a bug like any other.
 - **The preview menu's option A is the room.** The defaults are unchanged otherwise: inline for a
   light scope, the room for a medium or full one on the web and for an identity or a system, a
   live preview first on Compose and SwiftUI. Where the room cannot run, A is its static page;

@@ -15,7 +15,7 @@
 //   node room.mjs next <line>                                        what you do before the next sheet
 //   node room.mjs status | close                                     what is open; stop it
 //   node room.mjs check <sheet.json>...                              validate, print errors
-//   node room.mjs render <sheet.json>... --out <file.html>           one self-contained page
+//   node room.mjs render <sheet.json>... --out <file.html> [--open]  one self-contained page
 //   node room.mjs shot <sheet.json> --out <file.png> [--w 1440 --h 900]   capture it
 //   node room.mjs demo [--no-open]                                   the example sheets
 //   node room.mjs --self-test
@@ -208,11 +208,12 @@ function roomURL(info, sheetId) {
   return `${publicBase(info)}/r/${info.token}/${sheetId ? `#${encodeURIComponent(sheetId)}` : ''}`
 }
 
-function tryOpenBrowser(url) {
+function tryOpenBrowser(url, localOnly) {
   if (process.env.GENJUTSU_ROOM_NO_OPEN === '1') return false
   const plat = process.platform
   let cmd, args
-  const own = (process.env.GENJUTSU_ROOM_OPEN || '').trim().split(/\s+/).filter(Boolean)
+  // a file on this machine never goes to another one's opener
+  const own = localOnly ? [] : (process.env.GENJUTSU_ROOM_OPEN || '').trim().split(/\s+/).filter(Boolean)
   if (own.length) { cmd = own[0]; args = [...own.slice(1), url] }
   else if (plat === 'darwin') { cmd = 'open'; args = [url] }
   else if (plat === 'win32') { cmd = 'cmd'; args = ['/c', 'start', '""', url] }
@@ -453,7 +454,7 @@ function escapeHTML(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;
 function cmdRender(argv) {
   const files = positional(argv).slice(1)
   const out = option(argv, '--out')
-  if (!files.length || !out) { console.error('usage: node room.mjs render <sheet.json>... --out <file.html>'); return 2 }
+  if (!files.length || !out) { console.error('usage: node room.mjs render <sheet.json>... --out <file.html> [--open]'); return 2 }
   const sheets = []
   for (const f of files) {
     const l = loadSheet(f)
@@ -464,6 +465,8 @@ function cmdRender(argv) {
   mkdirSync(dirname(resolve(out)), { recursive: true })
   writeFileSync(out, html)
   console.log(`room: ${resolve(out)} (${(html.length / 1024).toFixed(0)} KB, ${sheets.length} sheet${sheets.length > 1 ? 's' : ''}, self-contained)`)
+  // a host with no artifact: the page opens in the user's own browser
+  if (flag(argv, '--open')) console.log(tryOpenBrowser(pathToFileURL(resolve(out)).href, true) ? 'room: opened in the browser' : 'room: could not open a browser here; give the user the path above')
   return 0
 }
 

@@ -115,8 +115,9 @@ end your turn; you are woken with the answer.
 node "$SKILL_BASE/room/scripts/room.mjs" wait thesis --timeout 3000
 ```
 
-Otherwise run it in the foreground with the default timeout (540 seconds), and run it again while
-it exits 3. `wait` exits 0 with the answer as JSON on stdout, 4 when the room stopped or the user
+Otherwise run it in the foreground, with a `--timeout` under the host's own limit on one command
+(540 seconds by default; `--timeout 50` when you do not know the limit, as on Codex or Cursor), and
+run it again while it exits 3: the answer waits in the room, nothing is lost between two calls. `wait` exits 0 with the answer as JSON on stdout, 4 when the room stopped or the user
 left the sheet without answering, 2 when no room is open, 6 when a newer `wait` on the same sheet
 took over: that one carries the answer, so do not run this one again. An answer belongs to the
 round it was given on: redrawing a sheet sets aside what nobody had read yet.
@@ -203,8 +204,10 @@ node "$SKILL_BASE/room/scripts/room.mjs" render "${TMPDIR:-/tmp}/genjutsu-sheets
 ```
 
 Show it the way the host shows a page: as an artifact (claude.ai, Cowork, or Claude Code with its
-artifact tool; the file is the artifact's HTML), else open it in a browser the session can drive,
-else give the user its path. Everything plays and can be tuned; when the user seals, retakes or
+artifact tool; the file is the artifact's HTML); on a host without one (Codex, Cursor, Gemini CLI
+and the others), add `--open` to `render` when the user sits at this machine: it opens the page in
+their default browser. Else open it in a browser the session can drive, else give the user its
+path. Everything plays and can be tuned; when the user seals, retakes or
 asks, the page gives them a block to paste into the conversation, a short summary then the answer
 as one JSON line, one such block per sheet confirmed together. Read each line as you would read
 `wait`'s output. Without Node there is no
