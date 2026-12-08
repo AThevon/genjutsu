@@ -534,17 +534,13 @@ html:not(.simple) .swatch .meta .ratio.word{display:none}
 }
 
 /* ------------------------------------------------------------- a visual, full screen */
-/* On the sheet, a visual says it opens: the pointer, and a small mark in its corner. */
-.frame.zoomable{cursor:zoom-in}
-.frame.zoomable::before,.frame.zoomable::after{content:"";position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;pointer-events:none;opacity:0;transition:opacity 160ms var(--e-out)}
-.frame.zoomable::after{background:var(--white);border:var(--hair);box-shadow:var(--lift);z-index:2}
-.frame.zoomable::before{z-index:3;background:rgb(var(--graphite));
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/14px no-repeat}
-.frame.zoomable:hover::before,.frame.zoomable:hover::after{opacity:1}
-@media (hover:none){.frame.zoomable::before,.frame.zoomable::after{opacity:1}}
-.wipe .zoom{position:absolute;right:8px;bottom:8px;z-index:3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--white);border:var(--hair);box-shadow:var(--lift);color:rgb(var(--graphite));cursor:zoom-in}
-.wipe .zoom svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+/* On the sheet, a visual opens from its round button, shown on hover; the rest of the card picks. */
+.frame .zoom,.wipe .zoom{opacity:0;transition:opacity 160ms var(--e-out)}
+.frame:hover .zoom,.wipe:hover .zoom,.zoom:focus-visible{opacity:1}
+@media (hover:none){.frame .zoom,.wipe .zoom{opacity:1}}
+.frame .zoom,.wipe .zoom{position:absolute;right:8px;bottom:8px;z-index:3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--white);border:var(--hair);box-shadow:var(--lift);color:rgb(var(--graphite));cursor:zoom-in}
+.frame .zoom svg,.wipe .zoom svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.frame .zoom{top:8px;right:8px;bottom:auto}
 
 /* The viewer: a plain dark ground, the visual at its own size, the controls out of its way. */
 .viewer{position:fixed;inset:0;z-index:120;background:#100f0e;animation:v-in 220ms var(--e-out) both;font-family:var(--sans)}

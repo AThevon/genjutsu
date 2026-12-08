@@ -25,9 +25,9 @@ What a sentence in a chat cannot do, the room does:
   `lift duration 320 -> 280`. Most users never tune: their answer is a pick, a steer and notes.
 - **Colour is measured.** Every contrast ratio on an identity or a system sheet is computed in the
   page from the values you sent, and said in words (easy to read, too faint for text).
-- **A visual opens full screen.** A click on a mockup, a capture or a before and after opens it
-  at its own size, to zoom and pan; a click anywhere else on its card still picks it, and the
-  card can be picked from full screen too.
+- **A visual opens full screen.** The round button in the corner of a mockup, a capture or a
+  before and after opens it at its own size, to zoom and pan; a click anywhere else on its card,
+  the visual included, picks it, and the card can be picked from full screen too.
 - **Notes are pinned where they apply** (the blue pencil, `n`): the answer says on what, on which
   option, at which point.
 - **The choice is confirmed.** The user picks by clicking a card, sheet after sheet, and one click

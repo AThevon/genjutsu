@@ -77,14 +77,10 @@
     const box = h('div', { class: 'frame', style: opts.fill ? { position: 'absolute', inset: '0', border: '0' } : { aspectRatio: opts.aspect || '16 / 10' }, 'data-note': opts.note || 'mockup' })
     if (!content) return box
     if (!opts.fill) {
-      // a click on the visual opens it full screen; the rest of its card still picks
+      // only its round button opens the visual full screen: a click anywhere else on the card picks it
       box.classList.add('zoomable')
-      box.title = R.t('viewOpen')
-      box.addEventListener('click', e => {
-        if (R.noting || e.target.closest('.dev')) return
-        e.stopPropagation(); e.preventDefault()
-        view(box)
-      })
+      box.append(h('button', { class: 'zoom', 'aria-label': R.t('viewOpen'), title: R.t('viewOpen'), onpointerdown: e => e.stopPropagation(),
+        onclick: e => { e.stopPropagation(); e.preventDefault(); if (!R.noting) view(box) } }, expandIcon()))
     }
     if (content.image) { box.append(h('img', { src: ctx.fileURL(content.image), alt: content.alt || opts.note || '', loading: 'lazy' })); return box }
     if (content.video) { box.append(h('video', { src: ctx.fileURL(content.video), muted: true, loop: true, autoplay: true, playsinline: true })); return box }
