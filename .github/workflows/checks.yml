@@ -132,6 +132,19 @@ jobs:
         # ubuntu-latest ships Google Chrome.
         run: node skills/_jutsu/orchestration/scripts/shoot.mjs --self-test
 
+      - name: The room keeps its protocol, and every example sheet draws
+        # The room is the page the user answers on: a regression there is a gate
+        # nobody can pass. The self-test runs a real room (token, Host check, the
+        # page unable to post a sheet, wait and its exit codes, an answer read once,
+        # the static page and its hashed CSP). Each example is then validated and
+        # captured in headless Chrome, failing on any exception or console error.
+        run: |
+          node skills/_jutsu/room/scripts/room.mjs --self-test
+          for f in skills/_jutsu/room/examples/*.json; do
+            node skills/_jutsu/room/scripts/room.mjs check "$f"
+            node skills/_jutsu/room/scripts/room.mjs shot "$f" --out "$RUNNER_TEMP/$(basename "$f" .json).png" > /dev/null
+          done
+
       - name: The no-verbatim check can still fail
         # The real run needs a taste-skill clone and happens by hand before a
         # release. CI only proves the check has not gone inert.

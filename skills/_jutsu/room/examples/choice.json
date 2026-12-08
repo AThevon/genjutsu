@@ -1,0 +1,15 @@
+{
+  "id": "hover-what",
+  "kind": "choice",
+  "lang": "en",
+  "skill": "cast",
+  "title": "What moves on hover",
+  "question": "When the pointer is on a pricing card, what should move?",
+  "note": "This settles the hover track before the thesis is written. The card's lift is what the scan found on your other cards.",
+  "options": [
+    { "id": "lift", "label": "The card lifts 4px and its shadow deepens", "detail": "Matches the buttons, which already lift on hover.", "recommended": true },
+    { "id": "shadow", "label": "Only the shadow deepens", "detail": "Quieter: nothing changes position, so the grid never shifts." },
+    { "id": "border", "label": "The border darkens, nothing moves", "detail": "No motion at all; the change is in colour only, fine with reduced motion as it is." },
+    { "id": "image", "label": "The plan's illustration shifts inside its frame", "detail": "More character, but the illustration is the heaviest image on the page." }
+  ]
+}

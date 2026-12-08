@@ -6,6 +6,9 @@ What genjutsu vendors, hands work to, or took an idea from:
 - [Impeccable](https://impeccable.style) ([pbakaus/impeccable](https://github.com/pbakaus/impeccable), Apache 2.0): not vendored. When it is installed, bunshin hands it the direction, the quality floor and the finish review, among other steps.
 - [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) (MIT): the idea of writing down the defaults a model reaches for comes from there. The tells catalogue is rewritten as detection, and `scripts/check-no-verbatim.sh` checks that no passage was copied.
 
+- [Zen Kaku Gothic New](https://github.com/googlefonts/zen-kakugothic) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) (SIL OFL 1.1): subsets ship with the room, licence in [`room/app/fonts/OFL.txt`](./skills/_jutsu/room/app/fonts/OFL.txt).
+- Impeccable's decision page (`serve-question`): the room's protocol (a loopback page, a token, a wait that exits 3 while nobody has answered) follows its lead. No code is shared.
+
 Everything else genjutsu learned from (29 sources):
 
 **Web foundation**

@@ -1,0 +1,55 @@
+{
+  "id": "direction",
+  "kind": "directions",
+  "lang": "en",
+  "skill": "bunshin",
+  "title": "A direction for the bike co-op",
+  "question": "Three directions for the whole site. Each card holds its motion and its allowed patterns. Pick one, or ask for a retake with a word.",
+  "canon": "b",
+  "options": [
+    {
+      "id": "a",
+      "name": "Workshop wall",
+      "thesis": "The site is the pegboard over the bench: every service hangs where you would reach for it, outlined like the tool shapes painted on the board.",
+      "world": "the pegboard, the painted tool outlines, the paper tags on bikes waiting for repair",
+      "palette": ["#d9d4c7", "#22201d", "#e2552d", "#ffffff"],
+      "type": "Barlow Condensed 700 for the tags, Barlow 400 to read",
+      "motion": "tags swing in on a damped spring (stiffness 300, damping 18), 40ms apart; hover lifts a tool outline 2px; nothing loops",
+      "allowed": "the outline drawn on hover, one swing per tag; no parallax, no scroll-jacking",
+      "viewport": {
+        "html": "<div class=board><div class=tag><b>Flat tyre</b><span>15 min · 8 €</span></div><div class=tag><b>Brakes</b><span>30 min · 15 €</span></div><div class=tag><b>Full service</b><span>2 h · 45 €</span></div><h1>Bring the bike. We fix it with you.</h1></div>",
+        "css": "body{margin:0;background:#d9d4c7;font:400 18px 'Barlow',system-ui,sans-serif;color:#22201d}.board{box-sizing:border-box;height:800px;padding:72px;background-image:radial-gradient(#b9b2a3 2.5px,transparent 3px);background-size:36px 36px;position:relative}h1{position:absolute;left:72px;bottom:96px;font:700 96px/0.95 'Barlow Condensed',sans-serif;max-width:11ch;margin:0;text-transform:uppercase}.tag{display:inline-grid;background:#fff;border:2px solid #22201d;padding:16px 22px;margin:0 22px 0 0;transform:rotate(-3deg)}.tag:nth-child(2){transform:rotate(2deg)}.tag b{font:700 30px 'Barlow Condensed',sans-serif;color:#e2552d}"
+      },
+      "fonts": [{ "family": "Barlow Condensed", "weight": 700, "source": "google" }, { "family": "Barlow", "weight": 400, "source": "google" }]
+    },
+    {
+      "id": "b",
+      "name": "Clean service page",
+      "thesis": "A bright, plain service site: hero photo, three service cards, opening hours, a booking button.",
+      "world": "what most repair shops publish",
+      "palette": ["#ffffff", "#111827", "#2563eb"],
+      "type": "a geometric sans throughout",
+      "motion": "fade-up on scroll for every section, 600ms",
+      "allowed": "the category's usual patterns",
+      "viewport": {
+        "html": "<nav><b>Bike co-op</b><span>Services</span><span>Hours</span><a>Book a repair</a></nav><section><h1>Expert bike repair in your neighbourhood</h1><p>Fast, friendly and affordable.</p><a>Book now</a></section>",
+        "css": "body{margin:0;font:400 18px system-ui,sans-serif;color:#111827}nav{display:flex;gap:32px;padding:24px 64px;align-items:center}nav a{margin-left:auto;background:#2563eb;color:#fff;padding:10px 18px;border-radius:8px}section{margin:24px 64px;height:560px;border-radius:16px;background:#e5e7eb;display:grid;place-content:center;text-align:center}h1{font-size:56px;margin:0 0 12px}section a{justify-self:center;margin-top:16px;background:#2563eb;color:#fff;padding:14px 24px;border-radius:8px}"
+      }
+    },
+    {
+      "id": "c",
+      "name": "Repair log",
+      "thesis": "The site is the co-op's repair log: every page opens on the bikes fixed this week, written up like the job cards on the counter.",
+      "world": "the counter's job cards, the chain-wear gauge, the ledger of parts given away",
+      "palette": ["#f4f1ea", "#1b1b1b", "#0f7a5c", "#c9c2b2"],
+      "type": "IBM Plex Sans Condensed 600 for the job titles, IBM Plex Sans 400 to read, Plex Mono only for part numbers",
+      "motion": "job cards slide up 12px in reading order, 280ms on cubic-bezier(.2,.8,.2,1), 50ms apart; the count of bikes fixed ticks up once",
+      "allowed": "one counter that ticks up once per visit; no parallax, no decorative loops",
+      "viewport": {
+        "html": "<header><b>Bike co-op</b><span>Open today 14:00 to 19:00</span></header><main><h1>37 bikes fixed this week</h1><ol><li><b>Peugeot PX10, 1978</b><span>New brake cables, trued rear wheel. Fixed with Inès.</span></li><li><b>Decathlon Riverside 500</b><span>Chain replaced at 0.75 wear.</span></li><li><b>Kid's balance bike</b><span>Saddle clamp swapped.</span></li></ol></main>",
+        "css": "body{margin:0;background:#f4f1ea;color:#1b1b1b;font:400 18px/1.5 'IBM Plex Sans',system-ui,sans-serif}header{display:flex;justify-content:space-between;padding:24px 64px;border-bottom:2px solid #1b1b1b}main{padding:56px 64px}h1{font:600 80px/1 'IBM Plex Sans Condensed',sans-serif;margin:0 0 36px}ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}li{background:#fff;border:2px solid #1b1b1b;padding:20px;display:grid;gap:8px}li b{font:600 22px 'IBM Plex Sans Condensed',sans-serif;color:#0f7a5c}"
+      },
+      "fonts": [{ "family": "IBM Plex Sans Condensed", "weight": 600, "source": "google" }, { "family": "IBM Plex Sans", "weight": 400, "source": "google" }]
+    }
+  ]
+}

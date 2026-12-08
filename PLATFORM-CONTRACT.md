@@ -123,7 +123,9 @@ model three things:
   from nothing: no variable, function or working directory carries over.
 - **File writes**, for the code, the tokens and `MASTER.md`.
 
-Optional: a tool that renders HTML for the user. Without one, the preview gate writes a throwaway
+Optional: Node 18 or later and a browser the user can reach the machine with, for the room (the
+preview gate's mode A). Optional too: a tool that renders HTML for the user, which shows the room's
+static page where the room cannot be served. Without either, the preview gate writes a throwaway
 HTML file and hands over its path, or falls back to inline.
 
 `bunshin` needs a fourth: **a tool that spawns subagents**, directly (in Claude Code, `Agent`)

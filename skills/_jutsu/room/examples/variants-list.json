@@ -1,0 +1,66 @@
+{
+  "id": "variants",
+  "kind": "variants",
+  "lang": "en",
+  "skill": "cast",
+  "title": "How the inbox rows arrive",
+  "thesis": "New rows arrive in reading order, each one settling before the eye reaches the next, so a refresh reads as five messages, not one block.",
+  "allowed": "a stagger of 30 to 60ms, a travel of 16px at most; no scale, no blur.",
+  "question": "Three takes of the same thesis. Watch them together, slow them down if you like, pick the one that feels right.",
+  "stage": { "preset": "list", "label": "the inbox, five rows", "height": 300 },
+  "options": [
+    {
+      "id": "a",
+      "name": "Brisk",
+      "summary": "Quick and even: the rows land fast, one right after the other.",
+      "tracks": [
+        {
+          "name": "row in",
+          "trigger": "enter",
+          "target": ".row",
+          "from": { "opacity": 0, "transform": "translateY(8px)" },
+          "to": { "opacity": 1, "transform": "translateY(0)" },
+          "duration": 220,
+          "stagger": 30,
+          "easing": "power2.out",
+          "reduced": { "from": { "opacity": 0 }, "to": { "opacity": 1 }, "duration": 120 }
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "name": "Settle",
+      "summary": "Each row settles with a hint of bounce, a beat after the one above.",
+      "tracks": [
+        {
+          "name": "row in",
+          "trigger": "enter",
+          "target": ".row",
+          "from": { "opacity": 0, "transform": "translateY(16px)" },
+          "to": { "opacity": 1, "transform": "translateY(0)" },
+          "stagger": 45,
+          "easing": { "spring": { "response": 0.42, "dampingFraction": 0.82 } },
+          "reduced": { "from": { "opacity": 0 }, "to": { "opacity": 1 }, "duration": 120 }
+        }
+      ]
+    },
+    {
+      "id": "c",
+      "name": "Unfold",
+      "summary": "Each row unrolls from its top edge, slower and calmer, in reading order.",
+      "tracks": [
+        {
+          "name": "row reveal",
+          "trigger": "enter",
+          "target": ".row",
+          "from": { "clip-path": "inset(0 0 100% 0)", "opacity": 0.4 },
+          "to": { "clip-path": "inset(0 0 0% 0)", "opacity": 1 },
+          "duration": 360,
+          "stagger": 60,
+          "easing": "expo.out",
+          "reduced": "instant"
+        }
+      ]
+    }
+  ]
+}

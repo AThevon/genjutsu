@@ -352,6 +352,21 @@ H="$WORK/t15b/home"
 mkdir -p "$WORK/t15b/cwd"; mkbundle "$H/.codex/skills/genjutsu"
 check "npx --copy into ~/.codex/skills" \
   "$H/.codex/skills/genjutsu/_jutsu" "$(resolve "$H" "$WORK/t15b/cwd" "")"
+# 15c. Any other agent: the skills CLI writes to a hidden directory of its own,
+# one or two levels down. None of these is named in the block.
+for layout in ".gemini/skills" ".copilot/skills" ".config/opencode/skills" ".codeium/windsurf/skills"; do
+  H="$WORK/t15c/$(printf '%s' "$layout" | tr '/.' '__')/home"
+  mkdir -p "$H/$(dirname "$layout")"; mkdir -p "$WORK/t15c/cwd"; mkbundle "$H/$layout/genjutsu"
+  check "npx --copy into ~/$layout" \
+    "$H/$layout/genjutsu/_jutsu" "$(resolve "$H" "$WORK/t15c/cwd" "")"
+done
+# 15d. A project install for an agent with its own project directory.
+H="$WORK/t15d/home"; mkdir -p "$H" "$WORK/t15d/proj/src"; mkbundle "$WORK/t15d/proj/.windsurf/skills/genjutsu"
+check "a project install in .windsurf/skills, from a subfolder" \
+  "$WORK/t15d/proj/.windsurf/skills/genjutsu/_jutsu" "$(resolve "$H" "$WORK/t15d/proj/src" "")"
+# 15e. A copy in a cache is not an install: never read there.
+H="$WORK/t15e/home"; mkdir -p "$WORK/t15e/cwd"; mkbundle "$H/.cache/skills/genjutsu"
+check "a bundle under ~/.cache is not an install" "" "$(resolve "$H" "$WORK/t15e/cwd" "")"
 
 # --- 16. A home directory with a space in it --------------------------------
 H="$WORK/t16/home with space"; P="$WORK/t16/plugin dir"
@@ -487,6 +502,10 @@ H="$WORK/r3/home"
 mkdir -p "$WORK/r3/cwd"; mkbundle "$H/.cursor/skills/genjutsu"
 run_router "$ROUTER_CAST" "$H" "$WORK/r3/cwd" "" ""
 check_grep "router: npx --copy into ~/.cursor/skills" "GENJUTSU_SKILL_DIR=$H/.cursor/skills/genjutsu/cast" "$WORK/out"
+H="$WORK/r3b/home"
+mkdir -p "$WORK/r3b/cwd" "$H/.config"; mkbundle "$H/.config/opencode/skills/genjutsu"
+run_router "$ROUTER_PAINT" "$H" "$WORK/r3b/cwd" "" ""
+check_grep "router: any agent's directory, ~/.config/opencode/skills" "GENJUTSU_SKILL_DIR=$H/.config/opencode/skills/genjutsu/paint" "$WORK/out"
 
 H="$WORK/r4/home"; PR="$WORK/r4/project"
 mkdir -p "$H" "$PR/src" "$PR/.claude/skills"; mkbundle "$PR/.agents/skills/genjutsu"

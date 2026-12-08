@@ -244,7 +244,7 @@ hit:
 | 0 | claude.ai | `_jutsu` of the bundle under `/mnt/skills/plugins` (the current mount), else under `/mnt/skills/user` (the older one) |
 | 1 | The skill's own directory | `GENJUTSU_SKILL_DIR`, which defaults to `${CLAUDE_SKILL_DIR}`: `_jutsu` next to it or one level up. After an npx install the router passes its own directory down |
 | 2 | Claude Code plugin | `${CLAUDE_PLUGIN_ROOT}/skills/_jutsu` |
-| 3 | Probed, bounded | `$PWD` and its ancestors (`.claude/skills`, `.agents/skills`), then `~/.agents/skills` (npx, global), `~/.claude/skills`, `~/.codex/skills`, `~/.cursor/skills`, `/mnt/.claude/skills`, `/sessions` (Cowork) |
+| 3 | Probed, bounded | `$PWD` and its ancestors (`.claude/skills`, `.agents/skills`, then any agent's `.<agent>/skills` or `.<agent>/<x>/skills`), then `~/.agents/skills` (npx, global), `~/.claude/skills`, `~/.codex/skills`, `~/.cursor/skills`, `/mnt/.claude/skills`, then any `~/.<agent>/skills` or `~/.<agent>/<x>/skills` (`.cache`, `.npm`, `.git` skipped), `/sessions` (Cowork) |
 | 4 | Claude Code plugin cache | the newest numbered version under `~/.claude/plugins/cache`, last, so an old plugin install never wins over a newer bundle |
 
 A `_jutsu` directory only counts if it holds `motion-principles`: npx's shared directory serves

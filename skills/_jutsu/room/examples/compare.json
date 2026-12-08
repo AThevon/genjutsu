@@ -1,0 +1,16 @@
+{
+  "id": "before-after",
+  "kind": "compare",
+  "lang": "en",
+  "skill": "cast",
+  "title": "The pricing section, before and after",
+  "note": "Drawn as the code now renders, at rest. Drag the blue line.",
+  "pairs": [
+    {
+      "label": "Pricing, desktop, at rest after the entrance",
+      "aspect": "16 / 9",
+      "before": { "html": "<div class=g><div class=c><h3>Starter</h3><b>$0</b></div><div class=c><h3>Team</h3><b>$12</b></div><div class=c><h3>Pro</h3><b>$24</b></div></div>", "css": "body{margin:0;background:#f6f7f9;font:500 16px system-ui}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:120px 96px}.c{background:#fff;border:1px solid #d8dbe0;padding:32px;border-radius:12px;height:300px}h3{margin:0 0 12px}b{font-size:32px}" },
+      "after": { "html": "<div class=g><div class=c><h3>Starter</h3><b>$0</b></div><div class='c up'><h3>Team</h3><b>$12</b></div><div class=c><h3>Pro</h3><b>$24</b></div></div>", "css": "body{margin:0;background:#f6f7f9;font:500 16px system-ui}.g{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;padding:120px 96px}.c{background:#fff;border:1px solid #d8dbe0;padding:32px;border-radius:12px;height:300px;box-shadow:0 1px 2px rgba(20,20,30,.06)}.up{transform:translateY(-4px);box-shadow:0 12px 26px rgba(20,20,30,.14)}h3{margin:0 0 12px}b{font-size:32px}" }
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "id": "identity",
+  "kind": "identity",
+  "lang": "en",
+  "skill": "paint",
+  "title": "Two looks for the seed library",
+  "thesis": "A lending library for seeds: you borrow a packet in spring and bring some back in autumn, so the site should read like the packets and the ledger that track them.",
+  "question": "Two directions for the visual identity. Tune a colour if one is close, then pick.",
+  "options": [
+    {
+      "id": "a",
+      "name": "Packet and ledger",
+      "summary": "Green-grey card, stamp green and packet ochre; Bitter for the names on the packets, Source Sans 3 for everything read.",
+      "palette": [
+        { "name": "card", "value": "#eef2ea", "role": "background" },
+        { "name": "ledger", "value": "#ffffff", "role": "surface" },
+        { "name": "ink", "value": "#20261f", "role": "text" },
+        { "name": "pencil", "value": "#5d665b", "role": "muted text" },
+        { "name": "stamp", "value": "#2f6b3a", "role": "accent" },
+        { "name": "ochre", "value": "#b07d14", "role": "highlight" }
+      ],
+      "type": {
+        "display": { "family": "Bitter", "weight": 700, "source": "google", "fallback": "Georgia, serif" },
+        "body": { "family": "Source Sans 3", "weight": 400, "weights": [400, 600], "source": "google" },
+        "sample": "Borrow seeds, grow them, bring some back",
+        "scale": [
+          { "name": "display", "size": 44, "line": 1.05 },
+          { "name": "title", "size": 28, "line": 1.15 },
+          { "name": "body", "size": 17, "line": 1.5, "role": "body", "text": "Forty-two varieties to borrow this spring, from the allotments on Rue des Jardiniers." },
+          { "name": "small", "size": 14, "line": 1.45, "role": "body", "text": "Return by 30 October: half the seeds you saved, in the envelope we give you." }
+        ]
+      },
+      "radii": [{ "name": "card", "value": "2px" }],
+      "spacing": [{ "name": "s", "value": "8px" }, { "name": "m", "value": "16px" }, { "name": "l", "value": "32px" }],
+      "sample": {
+        "html": "<header><b>Seed library</b><nav><a>Seeds</a><a>How borrowing works</a><a>Return</a></nav></header><main><p class=k>Spring lending opens 14 March</p><h1>Borrow seeds, grow them, bring some back</h1><p>Forty-two varieties from the allotments on Rue des Jardiniers. Take two packets, keep a note of what came up.</p><a class=cta>Browse this spring's seeds</a><ul><li><b>Tomato, Coeur de boeuf</b><span>12 packets left</span></li><li><b>Bean, Coco de Paimpol</b><span>8 packets left</span></li><li><b>Chard, Bright lights</b><span>15 packets left</span></li></ul></main>",
+        "css": "body{background:#eef2ea;color:#20261f;font:400 18px/1.5 'Source Sans 3',system-ui,sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:22px 64px;border-bottom:1.5px solid #20261f}header b{font:700 22px 'Bitter',Georgia,serif}nav{display:flex;gap:28px}main{padding:64px;display:grid;grid-template-columns:1.2fr 1fr;gap:12px 64px}main>*{grid-column:1}.k{color:#2f6b3a;font-weight:600}h1{font:700 64px/1.02 'Bitter',Georgia,serif;margin:0}main>p{max-width:34ch;color:#5d665b}.cta{justify-self:start;background:#2f6b3a;color:#fff;padding:14px 22px;font-weight:600}ul{grid-column:2;grid-row:1/span 5;list-style:none;margin:0;padding:0;background:#fff;border:1.5px solid #20261f}li{display:flex;justify-content:space-between;padding:18px 20px;border-bottom:1px solid #cfd6cb}li span{color:#b07d14;font-weight:600}"
+      }
+    },
+    {
+      "id": "b",
+      "name": "Soil at dusk",
+      "summary": "Dark soil ground with a sprout green; Work Sans throughout, the names set large and loose.",
+      "palette": [
+        { "name": "soil", "value": "#2a2420", "role": "background" },
+        { "name": "bed", "value": "#352e29", "role": "surface" },
+        { "name": "chalk", "value": "#efe8df", "role": "text" },
+        { "name": "dust", "value": "#b3a89b", "role": "muted text" },
+        { "name": "sprout", "value": "#9fd36f", "role": "accent" }
+      ],
+      "type": {
+        "display": { "family": "Work Sans", "weight": 600, "source": "google" },
+        "body": { "family": "Work Sans", "weight": 400, "source": "google" },
+        "sample": "Borrow seeds, grow them, bring some back",
+        "scale": [
+          { "name": "display", "size": 46, "line": 1.05 },
+          { "name": "title", "size": 26, "line": 1.2 },
+          { "name": "body", "size": 17, "line": 1.55, "role": "body", "text": "Forty-two varieties to borrow this spring, from the allotments on Rue des Jardiniers." }
+        ]
+      },
+      "radii": [{ "name": "card", "value": "10px" }],
+      "sample": {
+        "html": "<header><b>Seed library</b><nav><a>Seeds</a><a>Borrowing</a><a>Return</a></nav></header><main><h1>Borrow seeds, grow them, bring some back</h1><p>Forty-two varieties from the allotments on Rue des Jardiniers.</p><a class=cta>Browse this spring's seeds</a><div class=row><div><b>Tomato</b><span>Coeur de boeuf</span></div><div><b>Bean</b><span>Coco de Paimpol</span></div><div><b>Chard</b><span>Bright lights</span></div></div></main>",
+        "css": "body{background:#2a2420;color:#efe8df;font:400 18px/1.55 'Work Sans',system-ui,sans-serif}header{display:flex;justify-content:space-between;padding:24px 64px}header b{font-weight:600}nav{display:flex;gap:28px;color:#b3a89b}main{padding:56px 64px}h1{font:600 72px/1.02 'Work Sans',sans-serif;max-width:14ch;margin:0 0 20px;letter-spacing:-.01em}p{color:#b3a89b;margin:0 0 28px}.cta{display:inline-block;background:#9fd36f;color:#1c1916;padding:14px 22px;border-radius:10px;font-weight:600}.row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:48px}.row div{background:#352e29;border-radius:10px;padding:20px;display:grid}.row span{color:#b3a89b}"
+      }
+    }
+  ]
+}

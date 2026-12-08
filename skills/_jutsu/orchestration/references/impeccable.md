@@ -146,9 +146,13 @@ bunshin still runs; it says in the summoning gate that the direction is the weak
   that names the quality floor.
 - **Direction**: seven worlds ordered before any choice, three of them carried forward that the
   category would not publish by default, each shown with its visual thesis, interaction thesis
-  and `Allowed patterns:` line on a rendered page, then one structured question whose three
-  options are those worlds, each description carrying its interaction thesis and `Allowed
-  patterns:` line (one message without the tool). The user picks one.
+  and `Allowed patterns:` line as one `directions` sheet in the room (the `room` module: load it
+  with `load_skill room` before writing the sheet; the category's default may ride along as
+  `canon`, for contrast). The sealed pick is the answer; a retake redraws the three from its
+  steer and notes, under the same id. Where the room cannot run, show its static page, then ask
+  one structured question whose three options are those worlds, each description carrying its
+  interaction thesis and `Allowed patterns:` line (one message without the tool). The user picks
+  one.
 - **Contract**: `.bunshin/direction.md`, same fields as above.
 - **Detector**: the tells audit alone. **Provenance**: `.bunshin/harvest/sources.json`.
 - **Finish review**: a reviewer clone holding the contract, with no role file.

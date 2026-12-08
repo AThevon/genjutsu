@@ -66,6 +66,22 @@ genjutsu_first_bundle() { # candidate bundle directories on stdin
   done
   return 1
 }
+# Every agent keeps its skills in a hidden directory of its own, one or two
+# levels down (.agents/skills, .cursor/skills, .config/opencode/skills...).
+genjutsu_agent_skills() { # <dir>: the skills directories of every agent in it
+  for agent_dir; do
+    find -L "$agent_dir" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null |
+      while read -r agent_top; do
+        case "$agent_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+        find -L "$agent_top" -mindepth 1 -maxdepth 2 -type d -name skills 2>/dev/null
+      done
+  done
+}
+genjutsu_bundle_in() { # skills directories on stdin: a genjutsu bundle in one
+  while read -r skills_dir; do
+    find -L "$skills_dir" -mindepth 1 -maxdepth 1 -type d 2>/dev/null
+  done | genjutsu_first_bundle
+}
 [ -n "$g" ] && f="$(genjutsu_bundle_entry "$g")"
 # claude.ai: /mnt/skills/plugins (seen on 2026-09-28), /mnt/skills/user before.
 # GENJUTSU_CLAUDE_AI_ROOT stands in for /mnt/skills in the test suite only.
@@ -77,6 +93,7 @@ w="${PWD:-$(pwd)}"; n=0
 while [ -z "$f" ] && [ "$n" -lt 24 ]; do
   n=$((n + 1))
   f="$(find -L "$w/.claude/skills" "$w/.agents/skills" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | genjutsu_first_bundle)"
+  [ -z "$f" ] && f="$(genjutsu_agent_skills "$w" | genjutsu_bundle_in)"
   case "$w" in /|.|"") break ;; esac
   w="$(dirname "$w")"
 done
@@ -85,6 +102,7 @@ for r in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.codex/skills" \
   [ -z "$f" ] && [ -d "$r" ] || continue
   f="$(find -L "$r" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | genjutsu_first_bundle)"
 done
+[ -z "$f" ] && f="$(genjutsu_agent_skills "$HOME" | genjutsu_bundle_in)"
 [ -z "$f" ] && [ -d /sessions ] && \
   f="$(find -L /sessions -maxdepth 7 -type d -path '*/.claude/skills/*' 2>/dev/null | genjutsu_first_bundle)"
 if [ -n "$f" ]; then
@@ -100,8 +118,8 @@ else
   echo "  Claude Code  /plugin marketplace add AThevon/genjutsu, then /plugin install genjutsu" >&2
   echo "  claude.ai    upload genjutsu.zip in Customize > Skills" >&2
   echo "  Tried: GENJUTSU_BUNDLE_DIR or CLAUDE_SKILL_DIR (${g:-empty}), /mnt/skills/plugins, /mnt/skills/user," >&2
-  echo "         .claude/skills and .agents/skills from \$PWD upward, ~/.agents/skills," >&2
-  echo "         ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, /mnt/.claude/skills, /sessions." >&2
+  echo "         every agent's skills directory (.<agent>/skills) from \$PWD upward, ~/.agents/skills," >&2
+  echo "         ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, ~/.<agent>/skills, /mnt/.claude/skills, /sessions." >&2
   echo "genjutsu: stop here and show this message to the user." >&2
   return 1 2>/dev/null || exit 1
 fi
@@ -143,6 +161,22 @@ genjutsu_first_bundle() { # candidate bundle directories on stdin
   done
   return 1
 }
+# Every agent keeps its skills in a hidden directory of its own, one or two
+# levels down (.agents/skills, .cursor/skills, .config/opencode/skills...).
+genjutsu_agent_skills() { # <dir>: the skills directories of every agent in it
+  for agent_dir; do
+    find -L "$agent_dir" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null |
+      while read -r agent_top; do
+        case "$agent_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+        find -L "$agent_top" -mindepth 1 -maxdepth 2 -type d -name skills 2>/dev/null
+      done
+  done
+}
+genjutsu_bundle_in() { # skills directories on stdin: a genjutsu bundle in one
+  while read -r skills_dir; do
+    find -L "$skills_dir" -mindepth 1 -maxdepth 1 -type d 2>/dev/null
+  done | genjutsu_first_bundle
+}
 [ -n "$g" ] && f="$(genjutsu_bundle_entry "$g")"
 # claude.ai: /mnt/skills/plugins (seen on 2026-09-28), /mnt/skills/user before.
 # GENJUTSU_CLAUDE_AI_ROOT stands in for /mnt/skills in the test suite only.
@@ -154,6 +188,7 @@ w="${PWD:-$(pwd)}"; n=0
 while [ -z "$f" ] && [ "$n" -lt 24 ]; do
   n=$((n + 1))
   f="$(find -L "$w/.claude/skills" "$w/.agents/skills" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | genjutsu_first_bundle)"
+  [ -z "$f" ] && f="$(genjutsu_agent_skills "$w" | genjutsu_bundle_in)"
   case "$w" in /|.|"") break ;; esac
   w="$(dirname "$w")"
 done
@@ -162,6 +197,7 @@ for r in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.codex/skills" \
   [ -z "$f" ] && [ -d "$r" ] || continue
   f="$(find -L "$r" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | genjutsu_first_bundle)"
 done
+[ -z "$f" ] && f="$(genjutsu_agent_skills "$HOME" | genjutsu_bundle_in)"
 [ -z "$f" ] && [ -d /sessions ] && \
   f="$(find -L /sessions -maxdepth 7 -type d -path '*/.claude/skills/*' 2>/dev/null | genjutsu_first_bundle)"
 if [ -n "$f" ]; then
@@ -177,8 +213,8 @@ else
   echo "  Claude Code  /plugin marketplace add AThevon/genjutsu, then /plugin install genjutsu" >&2
   echo "  claude.ai    upload genjutsu.zip in Customize > Skills" >&2
   echo "  Tried: GENJUTSU_BUNDLE_DIR or CLAUDE_SKILL_DIR (${g:-empty}), /mnt/skills/plugins, /mnt/skills/user," >&2
-  echo "         .claude/skills and .agents/skills from \$PWD upward, ~/.agents/skills," >&2
-  echo "         ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, /mnt/.claude/skills, /sessions." >&2
+  echo "         every agent's skills directory (.<agent>/skills) from \$PWD upward, ~/.agents/skills," >&2
+  echo "         ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, ~/.<agent>/skills, /mnt/.claude/skills, /sessions." >&2
   echo "genjutsu: stop here and show this message to the user." >&2
   return 1 2>/dev/null || exit 1
 fi
@@ -220,6 +256,22 @@ genjutsu_first_bundle() { # candidate bundle directories on stdin
   done
   return 1
 }
+# Every agent keeps its skills in a hidden directory of its own, one or two
+# levels down (.agents/skills, .cursor/skills, .config/opencode/skills...).
+genjutsu_agent_skills() { # <dir>: the skills directories of every agent in it
+  for agent_dir; do
+    find -L "$agent_dir" -mindepth 1 -maxdepth 1 -type d -name '.?*' 2>/dev/null |
+      while read -r agent_top; do
+        case "$agent_top" in */.git|*/.cache|*/.npm|*/.Trash|*/node_modules) continue ;; esac
+        find -L "$agent_top" -mindepth 1 -maxdepth 2 -type d -name skills 2>/dev/null
+      done
+  done
+}
+genjutsu_bundle_in() { # skills directories on stdin: a genjutsu bundle in one
+  while read -r skills_dir; do
+    find -L "$skills_dir" -mindepth 1 -maxdepth 1 -type d 2>/dev/null
+  done | genjutsu_first_bundle
+}
 [ -n "$g" ] && f="$(genjutsu_bundle_entry "$g")"
 # claude.ai: /mnt/skills/plugins (seen on 2026-09-28), /mnt/skills/user before.
 # GENJUTSU_CLAUDE_AI_ROOT stands in for /mnt/skills in the test suite only.
@@ -231,6 +283,7 @@ w="${PWD:-$(pwd)}"; n=0
 while [ -z "$f" ] && [ "$n" -lt 24 ]; do
   n=$((n + 1))
   f="$(find -L "$w/.claude/skills" "$w/.agents/skills" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | genjutsu_first_bundle)"
+  [ -z "$f" ] && f="$(genjutsu_agent_skills "$w" | genjutsu_bundle_in)"
   case "$w" in /|.|"") break ;; esac
   w="$(dirname "$w")"
 done
@@ -239,6 +292,7 @@ for r in "$HOME/.agents/skills" "$HOME/.claude/skills" "$HOME/.codex/skills" \
   [ -z "$f" ] && [ -d "$r" ] || continue
   f="$(find -L "$r" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | genjutsu_first_bundle)"
 done
+[ -z "$f" ] && f="$(genjutsu_agent_skills "$HOME" | genjutsu_bundle_in)"
 [ -z "$f" ] && [ -d /sessions ] && \
   f="$(find -L /sessions -maxdepth 7 -type d -path '*/.claude/skills/*' 2>/dev/null | genjutsu_first_bundle)"
 if [ -n "$f" ]; then
@@ -254,8 +308,8 @@ else
   echo "  Claude Code  /plugin marketplace add AThevon/genjutsu, then /plugin install genjutsu" >&2
   echo "  claude.ai    upload genjutsu.zip in Customize > Skills" >&2
   echo "  Tried: GENJUTSU_BUNDLE_DIR or CLAUDE_SKILL_DIR (${g:-empty}), /mnt/skills/plugins, /mnt/skills/user," >&2
-  echo "         .claude/skills and .agents/skills from \$PWD upward, ~/.agents/skills," >&2
-  echo "         ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, /mnt/.claude/skills, /sessions." >&2
+  echo "         every agent's skills directory (.<agent>/skills) from \$PWD upward, ~/.agents/skills," >&2
+  echo "         ~/.claude/skills, ~/.codex/skills, ~/.cursor/skills, ~/.<agent>/skills, /mnt/.claude/skills, /sessions." >&2
   echo "genjutsu: stop here and show this message to the user." >&2
   return 1 2>/dev/null || exit 1
 fi

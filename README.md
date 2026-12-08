@@ -3,13 +3,15 @@
 <h1 align="center">genjutsu</h1>
 
 <p align="center"><em>The art of illusion.</em><br />
-Claude Code skills that make an interface move, give a product its look, and build a whole website.</p>
+Agent skills that make an interface move, give a product its look, and build a whole website.<br />
+For Claude Code, Codex, Cursor, Gemini CLI and every agent that runs skills.</p>
 
 <p align="center"><a href="https://genjutsu.athevon.dev"><strong>Website</strong></a> · <a href="#examples"><strong>Examples</strong></a> · <a href="https://genjutsu.athevon.dev/docs"><strong>Documentation</strong></a> · <a href="https://genjutsu.athevon.dev/docs/install"><strong>Install</strong></a> · <a href="https://github.com/AThevon/genjutsu/discussions"><strong>Discussions</strong></a></p>
 
 <p align="center">
   <a href="https://github.com/AThevon/genjutsu/releases/latest"><img src="https://img.shields.io/github/v/release/AThevon/genjutsu?style=flat-square&color=b11523&label=release" alt="Latest release" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-b11523?style=flat-square" alt="MIT license" /></a>
+  <img src="https://img.shields.io/badge/agents-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Cursor%20%C2%B7%20Gemini%20CLI%20%C2%B7%20more-b11523?style=flat-square" alt="Agents: Claude Code, Codex, Cursor, Gemini CLI and more" />
   <img src="https://img.shields.io/badge/tested%20on-Claude%20Code-b11523?style=flat-square" alt="Tested on Claude Code" />
   <a href="https://github.com/sponsors/AThevon"><img src="https://img.shields.io/badge/sponsor-b11523?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub" /></a>
 </p>
@@ -19,7 +21,7 @@ Claude Code skills that make an interface move, give a product its look, and bui
   <sub>genjutsu.athevon.dev, built with genjutsu: the lens on the 幻, then one cut each for cast (a demo drawn for the page), paint and bunshin.</sub>
 </p>
 
-Three skills for [Claude Code](https://claude.ai/code): `cast` animates one interface, `paint` designs a product's look, `bunshin` builds a whole website with a team of agents. The modules cover Web (React, Vue, Svelte, Astro, plain CSS, Three.js, Canvas), Android (Jetpack Compose, Compose Multiplatform) and Apple (SwiftUI); `bunshin` is web only for now. Developed and run on Claude Code only, with one SwiftUI case and no Android run recorded: [what is tested and what is not](#what-is-tested-and-what-is-not).
+Three skills for [Claude Code](https://claude.ai/code), Codex, Cursor, Gemini CLI and every other agent the [skills CLI](https://github.com/vercel-labs/skills) installs into: `cast` animates one interface, `paint` designs a product's look, `bunshin` builds a whole website with a team of agents. The modules cover Web (React, Vue, Svelte, Astro, plain CSS, Three.js, Canvas), Android (Jetpack Compose, Compose Multiplatform) and Apple (SwiftUI); `bunshin` is web only for now, and needs an agent that can run subagents. Supported on every agent; developed and run on Claude Code, the others not yet tested by the maintainer, with one SwiftUI case and no Android run recorded: [what is tested and what is not](#what-is-tested-and-what-is-not).
 
 ## Install
 
@@ -27,9 +29,9 @@ Three skills for [Claude Code](https://claude.ai/code): `cast` animates one inte
 npx skills add https://genjutsu.athevon.dev -g
 ```
 
-Then describe the task in Claude Code, or type `/genjutsu`. Update with `npx skills update -g`; the `-g` installs for your user instead of into the repository your terminal is in. Use the URL, not the repository: `npx skills add AThevon/genjutsu` installs the skills without their modules.
+Then describe the task to your agent, or call the `genjutsu` skill by name (`/genjutsu` in Claude Code). The same command installs it for Claude Code, Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot and the other agents it finds on your machine. Update with `npx skills update -g`; the `-g` installs for your user instead of into the repository your terminal is in. Use the URL, not the repository: `npx skills add AThevon/genjutsu` installs the skills without their modules.
 
-Or install it as a Claude Code plugin, from inside a session, which adds `/genjutsu:cast`, `/genjutsu:paint` and `/genjutsu:bunshin`: run `/plugin marketplace add AThevon/genjutsu`, then `/plugin install genjutsu`. Project scope, claude.ai, Cowork, other agents (untested) and what `bunshin` needs installed with it are in the [install guide](https://genjutsu.athevon.dev/docs/install).
+Or install it as a Claude Code plugin, from inside a session, which adds `/genjutsu:cast`, `/genjutsu:paint` and `/genjutsu:bunshin`: run `/plugin marketplace add AThevon/genjutsu`, then `/plugin install genjutsu`. Project scope, claude.ai, Cowork, every other agent and what `bunshin` needs installed with it are in the [install guide](https://genjutsu.athevon.dev/docs/install).
 
 ## Three scales
 
@@ -78,13 +80,17 @@ Two of nine recorded examples. The other seven, including the three that came ou
 
 ## How it works
 
-`cast` and `paint` stop at a few gates (the interaction thesis, the visual identity, the design system) and ask once how you want to see the proposal: a rendered page with the easing curve plotted and a replay button, a throwaway preview route in your own project, or one sentence in the conversation. The preview route is deleted once you approve.
+`cast` and `paint` stop at a few gates (the interaction thesis, the visual identity, the design system) and ask once how you want to see the proposal: in the room, as a throwaway preview route in your own project, or as one sentence in the conversation. The preview route is deleted once you approve.
+
+**The room** is genjutsu's own page, one per project, open in your browser for the whole run. Every proposal lands there as a sheet: the thesis performed on one clock with the curve the build will use, variants played together or flipped on the same frame, an identity with its contrast measured, a design system state by state, the final report. Replay it, slow it down, pick the take you like, pin a note where it applies, then confirm every choice at once with one click: no easing jargon needed. Whoever wants the numbers turns on Technical details to bend the curve, drag a bar of the timeline or step frame by frame, and the agent gets those tuned values back. It runs on Node with no dependency, on the loopback, behind a token; on claude.ai and Cowork the same sheets come as one self-contained page.
+
+<p align="center"><img src="./assets/room.png" alt="The room: three takes of an inbox entrance played side by side, the picked one outlined in red, ready to seal" width="880" /></p>
 
 genjutsu keeps a catalogue of the defaults a model reaches for when nobody asked (the numbered eyebrow, three equal cards, an invented `ESTD. 2018`). One command lists them in any project with their `file:line`: [the tells field guide](https://genjutsu.athevon.dev/docs/tells).
 
 ## What is tested and what is not
 
-genjutsu is developed and run on Claude Code with Claude models. The claude.ai bundle was last checked by hand on 2026-09-28, `cast` only ([log](./docs/claude-ai-testing.md#7-log)). No Cowork run is logged. `bunshin` has only been run on Claude Code, and its one recorded run predates the skill. One SwiftUI case is recorded (six runs of one prompt, four of which used the system transition, simulator only: [receipt](https://github.com/AThevon/genjutsu-examples/tree/main/etale-ios)) and no Android run. No other agent or model has been tested.
+genjutsu is developed and run on Claude Code with Claude models. The claude.ai bundle was last checked by hand on 2026-09-28, `cast` only ([log](./docs/claude-ai-testing.md#7-log)). No Cowork run is logged. `bunshin` has only been run on Claude Code, and its one recorded run predates the skill. One SwiftUI case is recorded (six runs of one prompt, four of which used the system transition, simulator only: [receipt](https://github.com/AThevon/genjutsu-examples/tree/main/etale-ios)) and no Android run. No other agent or model has been tested yet: they are supported all the same, the room and every gate work without anything Claude-specific, and a problem on one is a bug like any other.
 
 The measurements are small (one brief or one case, two to six runs each) and graded by us or by a model, so they are not an independent benchmark: [CHANGELOG, v4.2.0](./CHANGELOG.md#v420---2026-11-13), [baseline-2026-11](https://github.com/AThevon/genjutsu-examples/tree/main/baseline-2026-11). The rules were tuned on the baseline's one brief, where the pages came out level with Anthropic's frontend-design and a run cost about four times a run with no plugin. The with and without eval table dates from 2026-09-28 (on the branch that became v4.0.0) and has not been rerun: [last published result](./evals/README.md#the-last-published-result).
 
