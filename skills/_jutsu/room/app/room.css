@@ -550,7 +550,7 @@ html:not(.simple) .swatch .meta .ratio.word{display:none}
 @keyframes v-out{to{background:rgba(16,15,14,0)}}
 .viewer.closing .vtop,.viewer.closing .vnav{opacity:0;transition:opacity 120ms}
 .vstage{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:zoom-out}
-.vstage .vcontent{cursor:zoom-in}
+.vstage .vcontent{cursor:zoom-out}
 .vstage.zoomed .vcontent{cursor:grab}
 .vstage.dragging .vcontent{cursor:grabbing}
 .vcontent{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform;background:#fff;box-shadow:0 18px 60px rgba(0,0,0,.5)}

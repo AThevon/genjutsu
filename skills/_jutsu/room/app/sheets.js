@@ -558,7 +558,7 @@
 
     // ---- gestures
     const ptrs = new Map()
-    let pan = null, lastTap = null
+    let pan = null, lastTap = null, tapTimer = 0
     stage.addEventListener('pointerdown', e => {
       if (closing || e.button > 0) return
       try { stage.setPointerCapture(e.pointerId) } catch {}
@@ -592,15 +592,19 @@
       stage.classList.remove('dragging')
       const p = pan; pan = null
       if (!p || p.moved || e.type === 'pointercancel') return
-      // a tap: twice on the visual zooms in or back; once beside it closes
+      // a tap closes, on the visual or beside it; two quick taps on the visual zoom in or back
       const t = { at: performance.now(), x: e.clientX, y: e.clientY }
       if (lastTap && t.at - lastTap.at < 320 && Math.hypot(t.x - lastTap.x, t.y - lastTap.y) < 24) {
         lastTap = null
+        clearTimeout(tapTimer)
         st.s > st.fit * 1.05 ? to(st.fit, null, true) : to(st.fit * 2.5, [t.x, t.y], true)
         return
       }
       lastTap = t
-      if (!p.onContent) close()
+      if (!p.onContent) return close()
+      // on the visual, wait a beat: a second tap makes it a zoom
+      clearTimeout(tapTimer)
+      tapTimer = setTimeout(() => { if (lastTap === t) close() }, 320)
     }
     stage.addEventListener('pointerup', lift)
     stage.addEventListener('pointercancel', lift)

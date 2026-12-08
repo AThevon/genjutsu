@@ -44,7 +44,7 @@ night theme. Eight kinds of sheet:
 - **A visual, full screen.** Click a mockup, a capture or a before and after and it grows out of
   its card to fill the screen at its own size: zoom with the wheel, a pinch, a double click or
   `+` and `-`, pan by dragging, step through the sheet's other visuals with the arrows, and pick
-  the card from there. A click anywhere else on the card still picks it.
+  the card from there. One click on it, or beside it, puts it back. A click anywhere else on the card still picks it.
 - **A change of mind.** A confirmed choice waits five seconds before the agent takes it, and the
   bar counts them down: "Change my mind" reopens the sheet with your pick still on it. While the
   agent is not listening the button stays; once the agent has the choice, the bar says so and
