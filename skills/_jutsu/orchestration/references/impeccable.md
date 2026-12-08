@@ -44,7 +44,8 @@ done
 ```
 
 Call its launcher by the directory found, `<dir>/scripts/impeccable <verb>`: a project install
-puts nothing on the `PATH`. The launcher downloads a self-contained binary on first run; no
+puts nothing on the `PATH`. A verb has no `--help`: `concept-seed --help` deals a real roll; the
+usage of each verb is in the reference that calls it. The launcher downloads a self-contained binary on first run; no
 runtime is needed. Run `<dir>/scripts/impeccable context` once per session, from the project
 root.
 
@@ -101,7 +102,8 @@ root.
    payload in that shape: every option's `kind`, `catalogId` on each challenger, the verdicts,
    `raised` on the assigned card, `canonCard`, `reroll` with its registers, `steer`.
 5. **bunshin builds code-led, always.** It runs no comp round and no `build-phase` state machine:
-   set `buildPath` to code with no toggle, and never ask Impeccable's comp-first question. Give
+   set `"buildPath": {"value": "code", "toggle": false}` (the `--schema` example shows a comp-led
+   payload: do not copy that part), and never ask Impeccable's comp-first question. Give
    each card its first viewport as `html`, a path to one self-contained HTML file (1440 by 900, or
    `"htmlFrame": "390x844"` for a phone-first surface) in that card's palette, type and world: the
    room draws it in full, not as Impeccable's skeleton, so write it as the first screen the

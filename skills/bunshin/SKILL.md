@@ -334,6 +334,10 @@ this block. Any later phase - and every phase after a user-validation gate is a 
 starts from nothing. So: **re-emit this whole block in the same shell call as the
 `load_skill` lines you are about to run.** Never `cat "$SKILL_BASE/..."` in a call that did
 not define it: the path resolves to `/<name>/...`, the `cat` fails, and the module is lost.
+To spare writing it out each time, save the block once to a file in the session's temp folder,
+outside the project (`${TMPDIR:-/tmp}/genjutsu-skill-base.sh`, the `GENJUTSU_SKILL_DIR` line in
+front), and start each later loading call with `. "${TMPDIR:-/tmp}/genjutsu-skill-base.sh"`:
+sourcing it runs the whole block again, from scratch, which is all a re-emission is.
 
 **If the block prints `could not find the genjutsu modules`, stop the pipeline.** Show the
 user the message, install command included, and do nothing else: every later step depends
@@ -632,10 +636,13 @@ at most three, the stack question first when there is no scaffold; its interview
 and neither is asked again. Without it, paint's brainstorm domains. Anything the four questions
 do not settle becomes an assumption, written in PRODUCT.md and in the report.
 
-Wait for the answers. Then: add `.bunshin/` to `.gitignore`, write `.bunshin/run.json`, and load
+Wait for the answers. Then: add `.bunshin/` to `.gitignore` (never `.impeccable/`: Impeccable
+versions its `config.json`, `surfaces/` and `design.json`), write `.bunshin/run.json`, and load
 the orchestration module. With Impeccable, run `<dir>/scripts/impeccable context` once from the
 project root (`<dir>` as the capability check printed it; a project install puts nothing on the
-`PATH`).
+`PATH`). Relay its `TELEMETRY_NOTICE` in your next message, as it asks. Its
+`AUTONOMY_DIRECTIVE_CHECK` (probe once with the structured question tool before inferring from
+the brief) is already met: the summoning gate was that probe, or the request answered it.
 
 ### 2. HARVEST - the real material
 
