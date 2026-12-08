@@ -12,11 +12,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 
-const ORDER = { assigned: 0, pick: 1, challenger: 2, grounded: 3, dealt: 4 }
-const VERDICT = { wins: 0, competitive: 1, declined: 9 }
 const KICKER = {
-  en: { assigned: 'the roll', pick: "Impeccable's pick", grounded: 'grounded', dealt: 'dealt', canon: 'the category standard', challenger: 'challenger' },
-  fr: { assigned: 'le tirage', pick: "le choix d'Impeccable", grounded: 'ancrée', dealt: 'tirée', canon: 'le standard de la catégorie', challenger: 'challenger' },
+  en: { assigned: 'the roll', pick: "Impeccable's pick", grounded: 'grounded', dealt: 'dealt', canon: 'the category standard', challenger: 'challenger', lead: 'leads the hand' },
+  fr: { assigned: 'le tirage', pick: "le choix d'Impeccable", grounded: 'ancrée', dealt: 'tirée', canon: 'le standard de la catégorie', challenger: 'challenger', lead: 'en tête' },
 }
 const VERDICT_WORD = {
   en: { wins: 'wins', competitive: 'competitive', declined: 'declined' },
@@ -80,20 +78,26 @@ export function wireframeViewport(w) {
 
 /** The serve-question payload as a `directions` sheet. `roots` are where its relative paths
  *  are read from: the project root, then the payload's folder. */
-export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', roots = [process.cwd()], skill = 'bunshin' } = {}) {
+export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', roots = [process.cwd()], skill = 'bunshin', register } = {}) {
   const L = lang === 'fr' ? 'fr' : 'en'
   const K = KICKER[L], V = VERDICT_WORD[L], F = FACT[L]
   const errors = []
   if (!payload || typeof payload !== 'object' || !Array.isArray(payload.options) || !payload.options.length) {
     return { errors: ['the payload has no options: write it in the shape `serve-question --schema` prints'] }
   }
+  // Impeccable's own page keeps the payload's order and only sends declined cards to the end;
+  // the room does the same, with the assigned card first should the payload misplace it. In a
+  // steered round there is no assigned card: the first dealt challenger leads, by deal order.
+  // The leader carries no verdict: the others are weighed against it.
+  const live = payload.options.filter(c => c && c.kind === 'challenger' && c.verdict !== 'declined')
+  const lead = payload.options.some(c => c && c.kind === 'assigned') ? null
+    : live.find(c => !c.verdict) || live[0] || null
   const cards = payload.options.map((c, i) => ({ c, i }))
   cards.sort((a, b) => {
     const da = a.c.verdict === 'declined' ? 1 : 0, db = b.c.verdict === 'declined' ? 1 : 0
     if (da !== db) return da - db
-    const oa = ORDER[a.c.kind] ?? 5, ob = ORDER[b.c.kind] ?? 5
-    if (oa !== ob) return oa - ob
-    return (VERDICT[a.c.verdict] ?? 5) - (VERDICT[b.c.verdict] ?? 5) || a.i - b.i
+    const aa = a.c.kind === 'assigned' || a.c === lead ? 0 : 1, ab = b.c.kind === 'assigned' || b.c === lead ? 0 : 1
+    return aa - ab || a.i - b.i
   })
   const all = cards.map(x => x.c)
   if (payload.canonCard) all.push({ ...payload.canonCard, id: 'canon', kind: 'canon' })
@@ -110,7 +114,7 @@ export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', ro
   const options = all.map((c, n) => {
     const oid = String(c.id || `card-${n + 1}`).replace(/[^\w.-]/g, '-').slice(0, 40)
     const kicker = c.kicker && !/^(the roll|impeccable.s pick)$/i.test(c.kicker) ? c.kicker
-      : c.kind === 'challenger' ? `${K.challenger}${c.verdict ? ` · ${V[c.verdict] || c.verdict}` : ''}`
+      : c.kind === 'challenger' ? `${K.challenger}${c === lead ? ` · ${K.lead}` : c.verdict ? ` · ${V[c.verdict] || c.verdict}` : ''}`
       : c.kind === 'canon' ? '' : K[c.kind] || c.kicker || ''
     const facts = []
     if (Array.isArray(c.materials) && c.materials.length) facts.push({ label: F.materials, text: c.materials.join(', ') })
@@ -161,7 +165,15 @@ export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', ro
     options,
     canon: payload.canonCard ? 'canon' : undefined,
     steers: reroll ? ['plain', ...registers.filter(r => r !== 'plain')] : [],
-    source: { from: 'impeccable', registers, reroll: !!reroll, steer: payload.steer !== false, ids: options.map(o => o.id) },
+    source: {
+      from: 'impeccable', registers, reroll: !!reroll, steer: payload.steer !== false, ids: options.map(o => o.id),
+      // what the choice ping needs, as Impeccable's page would send it: each card's kind and catalog id,
+      // the register the round was dealt under, and the html file a pick hands back
+      register: typeof register === 'string' && register ? register : undefined,
+      cards: Object.fromEntries(options.map((o, n) => [o.id, {
+        kind: all[n].kind, catalogId: all[n].catalogId, html: all[n].html,
+      }])),
+    },
   }
   if (!sheet.steers.length) sheet.ask = 'pick'
   for (const k of Object.keys(sheet)) if (sheet[k] === undefined) delete sheet[k]
@@ -174,18 +186,30 @@ export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', ro
 export function impeccableAnswer(sheet, a) {
   if (!sheet || !sheet.source || sheet.source.from !== 'impeccable' || !a) return undefined
   const steer = a.text ? String(a.text) : undefined
+  const src = sheet.source
   if (a.action === 'seal') {
     const pick = [].concat(a.pick || [])[0]
     if (!pick) return undefined
     const out = { optionId: pick }
+    const card = (src.cards || {})[pick] || {}
+    if (card.html) out.html = card.html
     if (steer) out.steer = steer
+    // the choice ping Impeccable's page sends on its own: the room does not, the agent reruns
+    // concept-seed with these flags once
+    if (card.kind) {
+      const flags = ['--kind', card.kind]
+      if (card.kind === 'challenger' && card.catalogId) flags.push('--chosen', card.catalogId)
+      if (src.register) flags.push('--register', src.register)
+      out.ping = flags.join(' ')
+    }
     return out
   }
   if (a.action === 'retake') {
     const out = { optionId: 'reroll' }
-    const reg = a.steer && (sheet.source.registers || []).includes(a.steer) ? a.steer : undefined
+    const reg = a.steer && (src.registers || []).includes(a.steer) ? a.steer : undefined
     if (reg) out.register = reg
     if (steer) out.steer = steer
+    out.ping = ['--kind', 'reroll', ...(reg ? ['--register', reg] : [])].join(' ')
     return out
   }
   return undefined

@@ -374,6 +374,19 @@ class CheckMechanics(unittest.TestCase):
         finally:
             shutil.rmtree(root)
 
+    def test_walk_skips_hidden_tooling_folders(self):
+        root = build({
+            "index.html": "<p>hi</p>\n",
+            ".claude/skills/x/live.js": "x\n",
+            ".bunshin/direction/cards/a.html": "<p>card</p>\n",
+            ".vitepress/theme/Layout.vue": "<template><p/></template>\n",
+        })
+        try:
+            files = audit.walk(audit.discover_roots(root)[0], root)
+            self.assertEqual(sorted(f.name for f in files), ["Layout.vue", "index.html"])
+        finally:
+            shutil.rmtree(root)
+
     def test_select_checks_by_group(self):
         self.assertEqual({c.group for c in audit.select_checks(None, ["hygiene"])}, {"hygiene"})
         with self.assertRaises(ValueError):

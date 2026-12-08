@@ -1113,7 +1113,8 @@ https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml&title=%5Bou
 ```
 
 `<skill>` is cast, paint or bunshin. `<version>` is the number in the `modules from` path when it
-holds one (`genjutsu/<version>/skills/_jutsu`), `<host>` where this ran (`Claude+Code+plugin`,
+holds one (`genjutsu/<version>/skills/_jutsu`), else the `version` of
+`<modules>/../../.claude-plugin/plugin.json` when that file exists, `<host>` where this ran (`Claude+Code+plugin`,
 `npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. In a value,
 write a space as `+` and percent-encode every other character that is not a letter, a digit,
 `.`, `-` or `_`. Drop a parameter you do not know, never guess it. Nothing else goes in the URL:

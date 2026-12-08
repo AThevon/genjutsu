@@ -56,6 +56,10 @@ details) and stays generic on the page.
 
 ## Images
 
+- **No images at all** (the client has none, and none of their own can be harvested): say so in
+  `missing.md`, choose a direction that holds without photographs (type, colour, material,
+  drawn marks), and skip the image steps below; never fill the gap with stock or generated
+  pictures of their place.
 - **Trim the frames social apps add:** `magick in.jpg -fuzz 12% -trim +repage out.jpg`.
 - **Crop out what sells nothing:** hands, watches, price tags, a stranger in the background.
 - **Web formats:** WebP for photographs by default. On phone photographs, AVIF came out heavier
@@ -145,7 +149,9 @@ A typeface chosen from a name in a list is a reflex. Choose it from rendered spe
 
 1. **Specimens.** Write one throwaway HTML page with 20 or more candidates, each set in a real
    miniature of the layout: the colour field, the display line, the subtitle, a paragraph, in
-   the project's languages and with its real words. Capture it (`shoot.mjs` serves any folder)
+   the project's languages and with its real words. Set the paragraph at the real body size and
+   capture at a device scale of 1, with the language's accents in it (é è ê à ç, ü ß, ñ): a
+   display face can lose its acute accent at 18 px, and only that capture shows it. Capture it (`shoot.mjs` serves any folder)
    and compare the captures, not the names.
 2. **Rule out the reflexes** the `tells` module names for the display role, unless the visual
    thesis names the face and says why this one.

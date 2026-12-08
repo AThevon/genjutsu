@@ -107,7 +107,8 @@ root.
    each card its first viewport as `html`, a path to one self-contained HTML file (1440 by 900, or
    `"htmlFrame": "390x844"` for a phone-first surface) in that card's palette, type and world: the
    room draws it in full, not as Impeccable's skeleton, so write it as the first screen the
-   direction would ship, with the product's real copy. When the host can generate images, a card
+   direction would ship, with the product's real copy, and responsive: the room offers the same
+   file at 390 wide behind a mobile toggle, and a fixed 1440 layout breaks there. When the host can generate images, a card
    may also carry a `comp`; the room shows it once the file exists, and the chosen one rides to
    the finish review as a critique reference, never as an approved comp. A declined challenger
    gets neither: its catalog art is its face.
@@ -119,21 +120,33 @@ root.
    node "$SKILL_BASE/room/scripts/room.mjs" open "${TMPDIR:-/tmp}/genjutsu-sheets/direction.json"
    ```
 
-   The sheet keeps Impeccable's hand in its order (the roll, the pick, the challengers by
-   verdict, the declined ones stepped back, the category standard last and quiet), shows each
+   On a hand dealt under a register (the round after a `safer` or `bolder` re-roll), add
+   `--register <value>` to the `impeccable` line: Impeccable's choice ping keeps it. There, no card
+   is `assigned`: the first dealt challenger leads by deal order, so write it first, `kind:
+   "challenger"` with its `catalogId` and no verdict, and the room labels it as the leader.
+
+   The sheet keeps Impeccable's hand in its order (the roll or the leader first, the declined ones
+   stepped back, the category standard last and quiet), shows each
    card's catalog art small and labelled as inspiration, never as the promise of the build, and
    offers a retake whose words are the re-roll registers (`plain`, `safer`, `bolder`). Wait for
    it as for every sheet (`wait direction`), and read the answer's `impeccable` field, Impeccable's
    ANSWER:
    - `{"optionId": "<id>"}`: that card is chosen; `"canon"` is the category standard, which
      Impeccable's rules for the standing exit then govern. A `steer` in it is the user's words on
-     the chosen card: honour it in the contract.
+     the chosen card: honour it in the contract; an `html` in it is the chosen card's first-viewport
+     file.
    - `{"optionId": "reroll", "register": "safer" | "bolder", "steer": "..."}`: re-seed with
      `--from <seed-key> --reroll <n>` (1 the first time, counting up), adding `--register <value>`
      when there is one, write the next payload, convert it to the same sheet id and post it: the
      user watches the new hand land in place (say what you re-roll with `room.mjs working
      direction "<one line>"` first). After two re-rolls in a row, the one question new-work asks
      is asked in the room, as a `reply` on the sheet before the third hand.
+   - Either way the answer carries `ping`, the flags of the choice ping concept-seed's TELEMETRY
+     block asks for. Impeccable's page sends that ping itself; the room never does, so rerun
+     concept-seed once per resolved round with `--from <seed-key> --scope direction --mode
+     <mode>` plus the `ping` flags, as its TELEMETRY block says (it is anonymous, and skipped on
+     its own under `DO_NOT_TRACK` or `IMPECCABLE_NO_TELEMETRY`). `choice already recorded` back
+     means it was counted: do not send it again.
    - `ask`: answer with `reply`, wait again. `leave`, or the room cannot run: show its static
      page; with no answer there, ask once through the structured question tool (or one message),
      the assigned direction, the pick, the full challengers and the standing exit as options,

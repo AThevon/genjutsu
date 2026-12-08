@@ -90,7 +90,7 @@ function positional(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a.startsWith('--')) {
-      if (['--project', '--timeout', '--out', '--w', '--h', '--port', '--dir', '--id', '--lang'].includes(a)) i++
+      if (['--project', '--timeout', '--out', '--w', '--h', '--port', '--dir', '--id', '--lang', '--register'].includes(a)) i++
       continue
     }
     out.push(a)
@@ -390,11 +390,11 @@ async function cmdNext(argv) {
 function cmdImpeccable(argv) {
   const [, file] = positional(argv)
   const out = option(argv, '--out')
-  if (!file || !out) { console.error('usage: node room.mjs impeccable <payload.json> --out <sheet.json> [--id direction] [--lang en|fr] [--project <root>]'); return 2 }
+  if (!file || !out) { console.error('usage: node room.mjs impeccable <payload.json> --out <sheet.json> [--id direction] [--lang en|fr] [--register safer|bolder] [--project <root>]'); return 2 }
   let payload
   try { payload = JSON.parse(readFileSync(file, 'utf8')) } catch (e) { console.error(`room: ${file}: not readable JSON (${e.message})`); return 5 }
   const { sheet, folded, errors } = sheetFromImpeccable(payload, {
-    id: option(argv, '--id', 'direction'), lang: option(argv, '--lang', 'en'),
+    id: option(argv, '--id', 'direction'), lang: option(argv, '--lang', 'en'), register: option(argv, '--register'),
     roots: payloadRoots(file, option(argv, '--project')),
   })
   if (!sheet) { printErrors(file, errors); return 5 }
@@ -520,7 +520,7 @@ async function cmdShot(argv) {
   writeFileSync(join(root, 'index.html'), renderStatic([inlineFiles(l.sheet, l.files)], { project: basename(projectRoot(argv)), shot: true }))
   const { shoot } = await import(pathToFileURL(shootPath).href)
   const w = Number(option(argv, '--w', '1440')), h = Number(option(argv, '--h', '900'))
-  const res = await shoot({ root, shots: [{ path: '/', w, h, out: resolve(out), full: true, wait: 900 }] })
+  const res = await shoot({ root, shots: [{ path: '/', w, h, out: resolve(out), full: true, wait: 2500 }] })
   rmSync(root, { recursive: true, force: true })
   console.log(JSON.stringify(res, null, 2))
   // a sheet that throws or logs an error in the page is a sheet the user cannot read
@@ -1083,9 +1083,19 @@ async function selfTest() {
   check(lead.motion === 'Rows settle, 320ms' && lead.facts.some(f => /microfiche|x$/.test(f.label) || /Owns/.test(f.text)), 'the card carries the interaction thesis and its raises')
   check(!imp.options[2].image, 'a comp not generated yet is left out, not broken')
   check(imp.steers.join(',') === 'plain,safer,bolder', 'a retake offers the re-roll registers')
-  check(JSON.stringify(impeccableAnswer(imp, { action: 'seal', pick: 'canon' })) === '{"optionId":"canon"}', 'picking the standard answers canon')
-  check(JSON.stringify(impeccableAnswer(imp, { action: 'retake', steer: 'bolder', text: 'more ink' })) === '{"optionId":"reroll","register":"bolder","steer":"more ink"}', 'a retake answers a re-roll with its register and steer')
-  check(JSON.stringify(impeccableAnswer(imp, { action: 'retake', steer: 'plain' })) === '{"optionId":"reroll"}', 'a plain retake is a re-roll with no register')
+  check(JSON.stringify(impeccableAnswer(imp, { action: 'seal', pick: 'canon' })) === '{"optionId":"canon","ping":"--kind canon"}', 'picking the standard answers canon')
+  check(JSON.stringify(impeccableAnswer(imp, { action: 'seal', pick: 'assigned' })) === '{"optionId":"assigned","html":"first.html","ping":"--kind assigned"}', 'a pick hands back its html file and its choice ping')
+  check(impeccableAnswer(imp, { action: 'seal', pick: 'challenger-y' }).ping === '--kind challenger --chosen y-world', 'a challenger won pings its catalog id, never its card id')
+  check(JSON.stringify(impeccableAnswer(imp, { action: 'retake', steer: 'bolder', text: 'more ink' })) === '{"optionId":"reroll","register":"bolder","steer":"more ink","ping":"--kind reroll --register bolder"}', 'a retake answers a re-roll with its register and steer')
+  check(JSON.stringify(impeccableAnswer(imp, { action: 'retake', steer: 'plain' })) === '{"optionId":"reroll","ping":"--kind reroll"}', 'a plain retake is a re-roll with no register')
+  // a steered round: no assigned card, the first dealt challenger leads by deal order
+  const bold = sheetFromImpeccable({ options: [
+    { id: 'c2', kind: 'challenger', catalogId: 'w2', label: 'Second', verdict: 'competitive', thesis: 'Two.' },
+    { id: 'c1', kind: 'challenger', catalogId: 'w1', label: 'First', thesis: 'One.' },
+    { id: 'c3', kind: 'challenger', catalogId: 'w3', label: 'Third', verdict: 'declined', kept: 'Three.' },
+  ], reroll: { registers: ['safer', 'bolder'] } }, { lang: 'fr', register: 'bolder', roots: [base] }).sheet
+  check(bold.options.map(o => o.id).join(',') === 'c1,c2,c3' && bold.options[0].kicker === 'challenger · en tête' && bold.options[1].kicker === 'challenger · au coude à coude', 'a steered round keeps the deal order and names its leader')
+  check(impeccableAnswer(bold, { action: 'seal', pick: 'c1' }).ping === '--kind challenger --chosen w1 --register bolder', 'a steered round keeps its register in the ping')
   check(await capture(() => cmdOpen(['open', join(base, 'imp-sheet.json'), '--project', project, '--no-open'])) === 0, 'the Impeccable sheet posts into the room')
   await post('/api/answer', { sheet: 'direction', action: 'seal', pick: 'model-pick' })
   let impOut = ''

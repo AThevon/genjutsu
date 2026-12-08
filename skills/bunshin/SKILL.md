@@ -180,6 +180,11 @@ with cold eyes about 0.35M; the documenter about 0.2M. Two units were not measur
 estimated from these: a three-lens review with its plan, about 1.1M, and a verdict without cold
 eyes, about half of one with them.
 
+A second run measured the small end: four pages in one language, plain HTML and CSS, at **full**
+(one review, four refine rounds, cold eyes at every verdict) spent about 5.3M subagent tokens in
+under two hours. A full run usually goes to its cap: fresh cold eyes nearly always find one more
+point of taste. Say that when you offer it.
+
 <!-- genjutsu:shared:preview:start -->
 ## Showing Your Work - The Preview Gate
 
@@ -637,7 +642,8 @@ and neither is asked again. Without it, paint's brainstorm domains. Anything the
 do not settle becomes an assumption, written in PRODUCT.md and in the report.
 
 Wait for the answers. Then: add `.bunshin/` to `.gitignore` (never `.impeccable/`: Impeccable
-versions its `config.json`, `surfaces/` and `design.json`), write `.bunshin/run.json`, and load
+versions its `config.json`, `surfaces/` and `design.json`; when the project already ignores the
+whole folder, narrow that line to `.impeccable/config.local.json` and say so), write `.bunshin/run.json`, and load
 the orchestration module. With Impeccable, run `<dir>/scripts/impeccable context` once from the
 project root (`<dir>` as the capability check printed it; a project install puts nothing on the
 `PATH`). Relay its `TELEMETRY_NOTICE` in your next message, as it asks. Its
@@ -821,7 +827,11 @@ own the shared files at this point), and note the open questions for the client.
 `load_ref orchestration references/evidence.md`. Then, in order:
 
 - The build and the type check, each printing exit code 0; `<dir>/scripts/impeccable detect
-  --json <source folders>` when Impeccable is installed; the tells audit (in one shell call,
+  --json <source folders>` when Impeccable is installed (it reads code without rendering it:
+  measure each finding in a capture, fix the real ones, and silence a false one at the narrowest,
+  `impeccable hooks ignore-value <rule> "*" --file <file> --reason "<what you measured>"`, once at
+  the first PROVE, so neither the next PROVE nor Impeccable's end-of-session hook raises it
+  again; never `ignore-rule` on your own); the tells audit (in one shell call,
   re-emit the skill-base block, then `python3 "$SKILL_BASE/design-audit/scripts/audit.py" .
   --group tells`); and a grep for U+2014 unless the thesis allows it.
 - Captures of every page and language with `shoot.mjs`: the standard shot list, one shots file
@@ -850,7 +860,12 @@ but the host does not list that agent type, pass `finishRole` set to the absolut
 
 Read the finish disposition first. `recapture`: the evidence failed, not the build; recapture what
 the `recapture` list names, then run the review again, and the round does not count. No
-disposition (the finish reviewer returned nothing twice) is treated the same way. `rebuild`:
+disposition (the finish reviewer returned nothing twice) is treated the same way, except when
+its answer was there and only failed to parse: read its transcript (the workflow's
+`journal.jsonl` pairs `review:finish` with its `agentId`; `agent-<agentId>.jsonl` beside it holds
+its last answer), and when it carries a disposition, repair the JSON without changing a word,
+save it as the round's finish review, draw the plan from it, and say so in the report. Five
+lenses run again for a stray comma is not a round. `rebuild`:
 rebuild the named regions yourself, then run the review again, a full one; the round counts, as
 one of the tier's refine rounds. `fix` or `ship`: read the
 plan and its rejected list (a rejection that contradicts the validated direction is the plan's
@@ -868,7 +883,8 @@ Each round, from round 1:
    same `build` as phase 7. Write its result to `.bunshin/reviews/round-N-refine.json`.
 2. PROVE again: the checks, then new captures into `.bunshin/captures/round-<N+1>/`, and the two
    `.impeccable/review/` captures shot again over the same files.
-3. Run `verdict.js` with the new packet, `history` (the round's plan file, its refine results,
+3. Run `verdict.js` with the new packet (its list of captures written from the new round's
+   folder, never copied from the last packet), `history` (the round's plan file, its refine results,
    its decisions file), `round`, every owner, `planOut` set to
    `<root>/.bunshin/reviews/round-<N+1>.json`, the same `finishAgent` as the review, and
    `freshEyes: true` when the tier says so, with the one-sentence scenario of how the audience
@@ -1054,7 +1070,8 @@ https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml&title=%5Bou
 ```
 
 `<skill>` is cast, paint or bunshin. `<version>` is the number in the `modules from` path when it
-holds one (`genjutsu/<version>/skills/_jutsu`), `<host>` where this ran (`Claude+Code+plugin`,
+holds one (`genjutsu/<version>/skills/_jutsu`), else the `version` of
+`<modules>/../../.claude-plugin/plugin.json` when that file exists, `<host>` where this ran (`Claude+Code+plugin`,
 `npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. In a value,
 write a space as `+` and percent-encode every other character that is not a letter, a digit,
 `.`, `-` or `_`. Drop a parameter you do not know, never guess it. Nothing else goes in the URL:

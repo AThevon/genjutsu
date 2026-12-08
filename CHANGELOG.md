@@ -14,13 +14,15 @@ place after a re-roll, notes pinned on a card, a change of mind, every agent.
 ### Added
 
 - **`room.mjs impeccable`** turns the payload bunshin writes for Impeccable's decision page (the
-  shape `serve-question --schema` prints) into a `directions` sheet: the roll, Impeccable's pick,
-  the challengers by verdict, the declined ones stepped back, the category standard last; each
+  shape `serve-question --schema` prints) into a `directions` sheet, in Impeccable's own order:
+  the roll first (in a hand dealt under a register, the leading challenger), the declined ones
+  stepped back, the category standard last; each
   card's first-viewport HTML file drawn in full, not as a skeleton; its catalog art small and
   labelled as inspiration, never as the promise of the build; genjutsu's interaction thesis and
   allowed patterns on their own lines. A retake offers Impeccable's re-roll registers (plain,
   safer, bolder), and `wait` adds an `impeccable` field to the answer, in the shape of
-  Impeccable's ANSWER, so the flow reads it as it would read the page's.
+  Impeccable's ANSWER, so the flow reads it as it would read the page's, with `ping`, the flags of
+  the anonymous choice ping Impeccable's page would have sent itself.
 - The `directions` sheet gains `kicker`, `facts`, `inspiration` and `quiet` on a card, and any
   sheet gains `steers`, the words its retake offers.
 
@@ -35,6 +37,31 @@ place after a re-roll, notes pinned on a card, a change of mind, every agent.
 - **Impeccable 4.13.2**: bunshin's Impeccable reference and `VERSIONS.md` follow it (the world
   round in `new-work-world.md`, every card's `kind`, the challengers' `catalogId`, first-viewport
   `html` cards).
+
+### Found in a real run
+
+A full bunshin run (four pages, tier full, Impeccable 4.13.2) went through the room from the
+direction to the report without an error. What it tripped on is fixed:
+
+- The skill-base block may be written once to a temp file and sourced, instead of re-emitted in
+  every call. Impeccable's `context` notices are handled: its telemetry notice is relayed, its
+  autonomy check is already met by the summoning gate.
+- `.impeccable/` stays tracked: bunshin narrows a line that ignores the whole folder.
+- No `--help` on an Impeccable verb: `concept-seed --help` runs a real draw.
+- A first-viewport `html` card is written responsive: the room shows it at 390 wide too.
+- `room.mjs shot` waits longer, so a card's web fonts are in the capture.
+- The review and verdict workflows ask for strict JSON, and a retry says why; a finish review
+  whose answer only failed to parse is repaired from its transcript, not rerun with five lenses.
+  The workflow journal pairs each label with its clone, said in the orchestration module.
+- Cold eyes that only reverse a recorded call no longer hold the loop open, and the full tier
+  says it usually goes to its cap.
+- Impeccable's detector findings are measured once at the first PROVE and false ones silenced at
+  the narrowest, so its end-of-session hook stays quiet.
+- The tells audit skips hidden folders (`.claude`, `.bunshin`, `.impeccable`) when a site sits at
+  the root.
+- The material and evidence references: a client with no photographs, a display face that loses
+  its accents at body size, page-edge decor captured whole, observer-driven bars after a jump.
+- The issue link's version is read from `plugin.json` when the modules path has none.
 
 ## v4.3.0 - 2026-12-08
 

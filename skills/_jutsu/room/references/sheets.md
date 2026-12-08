@@ -148,12 +148,16 @@ component's root: write every state selector both ways, `.btn:is(:hover,[data-st
 | `quiet` | Optional: `true` draws the card stepped back, without its first viewport (a declined challenger, the category's standard). Still pickable. |
 
 **Impeccable's hand.** `node room.mjs impeccable <payload.json> --out <sheet.json>` turns a
-payload written for Impeccable's decision page (`serve-question --schema`) into this sheet: the
-roll, the pick, the challengers by verdict, the declined ones quiet, the category standard last
-(id `canon`), each card's `html` first-viewport file drawn in full, its catalog art as
-inspiration, its `motion` and `allowed` keys as their own lines. The sheet's retake offers the
-re-roll registers, and `wait` adds an `impeccable` field to the answer, Impeccable's ANSWER:
-`{"optionId"}` for a pick, `{"optionId": "reroll", "register", "steer"}` for a retake.
+payload written for Impeccable's decision page (`serve-question --schema`) into this sheet, in
+the payload's order: the roll first (or, in a hand dealt under a register, the first challenger
+with no verdict, labelled as the leader), the declined ones quiet at the end, the category
+standard last (id `canon`), each card's `html` first-viewport file drawn in full, its catalog
+art as inspiration, its `motion` and `allowed` keys as their own lines. `--register safer|bolder`
+names the register the hand was dealt under. The sheet's retake offers the re-roll registers,
+and `wait` adds an `impeccable` field to the answer, Impeccable's ANSWER: `{"optionId", "html"}`
+for a pick, `{"optionId": "reroll", "register", "steer"}` for a retake, each with `ping`, the
+flags of the choice ping Impeccable's own page would have sent (`--kind challenger --chosen
+<catalogId> --register bolder`).
 
 Any sheet may set `steers`, up to six words, for the words its retake offers in place of the
 kind's own.
