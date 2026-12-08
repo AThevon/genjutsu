@@ -34,9 +34,11 @@ and may not contain `<`. A fixed or absolute element stays inside its frame. Wri
 thesis would render, with the project's real copy when you have it; a mockup is a proposal,
 never the build.
 
-A mockup is drawn at 1280 pixels wide (`width` changes it) and its card shows the top of it at
-16:10, the first 800 pixels: keep what the user must see inside them, and capture the sheet
-(`shot`) to check that nothing is cut. When the mockup is a whole page, give its `height` in
+A mockup is drawn at 1280 pixels wide (`width` changes it: a component or a phone screen reads
+better at 390 or 640) and its card shows the top of it in a 16:10 frame (16:9 for a `choice`;
+`aspect`, like `"4 / 3"`, changes it): keep what the user must see inside the frame, and capture
+the sheet (`shot`, `--w` and `--h` for the window) to check that nothing is cut. Put the page's
+background on `body`, not on an inner element, or the frame shows white below it. When the mockup is a whole page, give its `height` in
 pixels: a click opens it full screen at that height, the whole page to zoom and scroll through.
 Faces load before the mockup shows, so the layout never jumps from a fallback to the real face.
 
@@ -121,7 +123,7 @@ One identity, or two to compare as `options` (each with `id` and `name`). Each h
 | `themes` | `{"light": {"--bg": ...}, "dark": {...}}`: the variables the components read. Each component is drawn once per theme, side by side. |
 | `tokens` | Groups, each optional: `color` (as a palette), `type` (`{"name", "family", "size", "line", "weight", "text", "source"}`), `space`, `radius`, `shadow` (`{"name", "value"}`), `motion` (`{"name", "duration", "easing"}`: each plays on hover). |
 | `css` | The system's CSS, shared by every component. |
-| `components` | `[{"name", "html", "css", "states"}]`. `states` defaults to `default, hover, focus, active, disabled`. |
+| `components` | `[{"name", "html", "css", "states"}]`. `states` lists the cells to draw, such as `["default", "hover", "focus", "active", "disabled"]`; left out, only `default` is drawn. The cells wrap onto more rows when they do not fit, and a component wider than its cell scrolls inside it. |
 
 The page cannot hover a component for the user, so each state cell carries `data-state` on the
 component's root: write every state selector both ways, `.btn:is(:hover,[data-state=hover])`.

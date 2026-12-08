@@ -138,7 +138,11 @@ function face(f, p, e) {
 
 function html(v, p, e) {
   if (v === undefined) return
-  if (!isObj(v) || !(isStr(v.html) || isStr(v.image))) e.push(`${p}: {"html", "css"} or {"image"}`)
+  if (!isObj(v) || !(isStr(v.html) || isStr(v.image))) return e.push(`${p}: {"html", "css"} or {"image"}`)
+  // the page it is drawn as: its width, the whole page's height, the frame's shape
+  if (v.width !== undefined && !(Number.isFinite(v.width) && v.width >= 240 && v.width <= 3840)) e.push(`${p}.width: pixels, 240 to 3840`)
+  if (v.height !== undefined && !(Number.isFinite(v.height) && v.height >= 200 && v.height <= 8000)) e.push(`${p}.height: the whole page in pixels, 200 to 8000`)
+  if (v.aspect !== undefined && !(isStr(v.aspect) && /^\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?$/.test(v.aspect))) e.push(`${p}.aspect: like "16 / 9"`)
 }
 
 function identitySheet(s, e) {

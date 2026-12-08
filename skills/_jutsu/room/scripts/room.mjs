@@ -208,6 +208,15 @@ function roomURL(info, sheetId) {
   return `${publicBase(info)}/r/${info.token}/${sheetId ? `#${encodeURIComponent(sheetId)}` : ''}`
 }
 
+// Is something already listening there? Used only to explain why a room did not start.
+function portTaken(port, host) {
+  return new Promise(res => {
+    const c = net.createConnection({ port, host }, () => { c.destroy(); res(true) })
+    c.on('error', () => res(false))
+    c.setTimeout(800, () => { c.destroy(); res(false) })
+  })
+}
+
 function tryOpenBrowser(url, localOnly) {
   if (process.env.GENJUTSU_ROOM_NO_OPEN === '1') return false
   const plat = process.platform
@@ -277,7 +286,13 @@ async function cmdOpen(argv) {
     loaded.push(l)
   }
   const { info, started } = await ensureRoom(dir, project, argv)
-  if (!info) { console.error('room: the server did not start. Show the proposal another way (render, or inline).'); return 2 }
+  if (!info) {
+    const port = option(argv, '--port', process.env.GENJUTSU_ROOM_PORT)
+    if (port && await portTaken(Number(port), process.env.GENJUTSU_ROOM_HOST || '127.0.0.1')) {
+      console.error(`room: port ${port} is taken, most likely by this project's room started from another folder: run open from the project's root (or pass --project <its root>), or close that room first.`)
+    } else console.error('room: the server did not start. Show the proposal another way (render, or inline).')
+    return 2
+  }
   let last, total = 0, clients = 0
   for (const l of loaded) {
     const files64 = l.files.map(p => ({ path: p }))
@@ -375,7 +390,7 @@ async function cmdStatus(argv) {
   if (!info) { console.log('room: none open for this project'); return 2 }
   const r = await request(info, 'GET', '/api/state')
   console.log(`room: ${roomURL(info)}`)
-  console.log(`room: ${r.json.clients} page(s) open`)
+  console.log(`room: ${r.json.sheets.length} sheet(s), ${r.json.clients} browser tab(s) connected`)
   for (const s of r.json.sheets) {
     const st = r.json.status[s.id] || 'open'
     console.log(`  ${s.id.padEnd(24)} ${s.kind.padEnd(11)} ${st}`)
@@ -435,9 +450,9 @@ function fontFaces(inline) {
 // JSON inside a script element: nothing in it may close the element.
 function scriptJSON(v) { return JSON.stringify(v).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026') }
 
-export function renderStatic(sheets, { title = 'genjutsu room', project = '' } = {}) {
+export function renderStatic(sheets, { title = 'genjutsu room', project = '', shot = false } = {}) {
   const css = fontFaces(true) + '\n' + APP_STYLES.map(f => readFileSync(join(APP, f), 'utf8')).join('\n')
-  const boot = { mode: 'static', project, version: VERSION, sheets, status: {}, answers: {}, replies: {} }
+  const boot = { mode: 'static', project, version: VERSION, sheets, status: {}, answers: {}, replies: {}, shot }
   const scripts = [`window.ROOM_BOOT=${scriptJSON(boot)};`, ...APP_SCRIPTS.map(f => readFileSync(join(APP, f), 'utf8'))]
   const hashes = scripts.map(s => `'sha256-${createHash('sha256').update(s).digest('base64')}'`).join(' ')
   const csp = `default-src 'none'; script-src ${hashes}; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src data: blob: https:; media-src data: blob: https:; frame-src 'self' about: data:; connect-src 'none'`
@@ -479,7 +494,7 @@ async function cmdShot(argv) {
   const l = loadSheet(file)
   if (l.errors.length) { printErrors(file, l.errors); return 5 }
   const root = mkdtempSync(join(tmpdir(), 'room-shot-'))
-  writeFileSync(join(root, 'index.html'), renderStatic([inlineFiles(l.sheet, l.files)], { project: basename(projectRoot(argv)) }))
+  writeFileSync(join(root, 'index.html'), renderStatic([inlineFiles(l.sheet, l.files)], { project: basename(projectRoot(argv)), shot: true }))
   const { shoot } = await import(pathToFileURL(shootPath).href)
   const w = Number(option(argv, '--w', '1440')), h = Number(option(argv, '--h', '900'))
   const res = await shoot({ root, shots: [{ path: '/', w, h, out: resolve(out), full: true, wait: 900 }] })

@@ -73,6 +73,13 @@ for, lands in front of you while the page says what the agent is doing.
 - **A static page** for hosts where a server cannot reach your browser (claude.ai, Cowork, a
   remote sandbox): the same sheets in one self-contained file, shown as an artifact; sealing it
   gives a block to paste back. On SSH, `open` prints the forward to run.
+- **Found in a real run.** The room was driven end to end by a `paint` session on the
+  genjutsu-site repository before this release; what it ran into is fixed here: a system's
+  state cells wrap instead of cutting a fifth state, a mockup's `width`, `height` and `aspect`
+  are documented and checked, a before and after keeps its own shape instead of blowing a phone
+  capture up to the full width, `open` from the wrong folder names the taken port, `status`
+  counts sheets and connected tabs apart, a capture no longer says "static page", and the
+  question button says it asks a question.
 - `room.mjs check` validates a sheet and names each wrong field; an easing the page would not know
   is refused there, not played as linear. `room.mjs shot` captures a sheet with the existing
   capture harness, so a mockup is seen before it is shown.

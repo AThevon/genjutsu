@@ -95,7 +95,7 @@
       cuts: 'Sheets', listening: 'The agent is listening', busy: 'The agent is working; it reads your answer when it comes back',
       offline: 'Room offline, reconnecting', closed: 'The agent closed this room', staticMode: 'Static page: your answer is copied for the agent',
       open: 'open', sealed: 'confirmed', chosen: '{x} picked', confirmAll: 'Confirm {n} choices', confirmList: 'Confirms: {list}', retake: 'retake asked', asked: 'question asked', left: 'left', received: 'received by the agent', copied2: 'to paste',
-      round: 'round', seal: 'Confirm', sealPick: 'Confirm {x}', pickFirst: 'Pick a card', retakeBtn: 'Retake', ask: 'Ask',
+      round: 'round', seal: 'Confirm', sealPick: 'Confirm {x}', pickFirst: 'Pick a card', retakeBtn: 'Retake', ask: 'Ask a question',
       sendRetake: 'Ask for a retake', cancel: 'Cancel', note: 'Note', notes: '{n} notes', note1: '1 note', tuned: '{n} values tuned', tuned1: '1 value tuned',
       say: 'A word for the agent (optional)', sayAsk: 'Your question about this sheet', steer: 'Steer', noting: 'Blue pencil: click where the note goes. Esc to stop.',
       notePh: 'What should change here?', save: 'Pin', remove: 'Remove', you: 'you', agent: 'agent', thread: 'Thread', thesis: 'Interaction thesis',
@@ -121,7 +121,7 @@
       cuts: 'Feuilles', listening: "L'agent écoute", busy: "L'agent travaille : il lira ta réponse en revenant",
       offline: 'Room hors ligne, reconnexion', closed: "L'agent a fermé cette room", staticMode: "Page statique : ta réponse se copie pour l'agent",
       open: 'ouverte', sealed: 'validée', chosen: '{x} choisie', confirmAll: 'Valider les {n} choix', confirmList: 'Valide : {list}', retake: 'reprise demandée', asked: 'question posée', left: 'laissée', received: "reçue par l'agent", copied2: 'à coller',
-      round: 'tour', seal: 'Valider', sealPick: 'Valider {x}', pickFirst: 'Choisis une carte', retakeBtn: 'Reprise', ask: 'Demander',
+      round: 'tour', seal: 'Valider', sealPick: 'Valider {x}', pickFirst: 'Choisis une carte', retakeBtn: 'Reprise', ask: 'Poser une question',
       sendRetake: 'Demander une reprise', cancel: 'Annuler', note: 'Note', notes: '{n} notes', note1: '1 note', tuned: '{n} valeurs réglées', tuned1: '1 valeur réglée',
       say: "Un mot pour l'agent (facultatif)", sayAsk: 'Ta question sur cette feuille', steer: 'Orienter', noting: 'Crayon bleu : clique où va la note. Échap pour arrêter.',
       notePh: 'Que faut-il changer ici ?', save: 'Épingler', remove: 'Retirer', you: 'toi', agent: 'agent', thread: 'Fil', thesis: "Thèse d'interaction",
@@ -268,7 +268,7 @@
     els.where.textContent = [R.project, (sheetById(R.current) || {}).skill].filter(Boolean).join(' · ')
     const p = els.presence
     let cls = '', txt
-    if (R.mode === 'static') txt = t('staticMode')
+    if (R.mode === 'static') txt = R.shot ? '' : t('staticMode')
     else if (R.closed) txt = t('closed')
     else if (!R.connected) txt = t('offline')
     else if (R.current && R.listening[R.current]) { cls = 'on'; txt = t('listening') }
@@ -979,6 +979,7 @@
     R.baseTitle = document.title
     document.addEventListener('visibilitychange', () => { if (!document.hidden && R.unseenTitle) { R.unseenTitle = 0; document.title = R.baseTitle } })
     R.mode = boot.mode || 'live'
+    R.shot = !!boot.shot
     R.project = boot.project || ''
     const first = (boot.sheets || []).find(s => s.lang)
     lang = (first && WORDS[first.lang] && first.lang) || (navigator.language || 'en').slice(0, 2)

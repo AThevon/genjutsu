@@ -301,7 +301,7 @@
     s.options.forEach((o, i) => {
       const pal = (o.palette || []).map(c => (typeof c === 'object' ? c.value : c))
       const line = (k, v) => v && h('div', null, h('span', { class: 'k' }, k), v)
-      const view = o.viewport ? frame(o.viewport, ctx, { note: `${o.name} · first viewport`, aspect: '16 / 10', fonts: o.fonts }) : o.image ? frame({ image: o.image }, ctx, { note: o.name }) : null
+      const view = o.viewport ? frame(o.viewport, ctx, { note: `${o.name} · first viewport`, aspect: o.viewport.aspect || '16 / 10', fonts: o.fonts }) : o.image ? frame({ image: o.image }, ctx, { note: o.name }) : null
       const body = h('div', { class: 'dir' }, view,
         h('div', { class: 'lines' },
           line(fr ? 'monde' : 'world', o.world), line(fr ? 'histoire' : 'story', o.story),
@@ -323,7 +323,7 @@
         h('span', { class: 'mk' }), h('span', { class: 'lb' }, h('span', { class: 'mono muted', style: { fontSize: '11px', marginRight: '8px' } }, String(i + 1)), o.label),
         o.recommended ? h('span', { class: 'rec' }, fr ? 'recommandée' : 'recommended') : h('span'),
         o.detail && h('span', { class: 'dt' }, o.detail),
-        o.visual && h('span', { class: 'vis' }, frame(o.visual, ctx, { note: o.label, aspect: '16 / 9', devices: false })))
+        o.visual && h('span', { class: 'vis' }, frame(o.visual, ctx, { note: o.label, aspect: o.visual.aspect || '16 / 9', devices: false })))
       el.append(b)
     })
     // The last option is the user's own: none of the above, in their words. Typing picks it.

@@ -373,9 +373,8 @@ html.room[data-theme="dark"] .stamp{mix-blend-mode:normal}
 .states{display:grid;gap:10px}
 .states .comp{border:var(--hair);border-radius:var(--r-md);overflow:hidden;background:var(--white)}
 .states .comp h3{font-size:14px;padding:8px 10px;border-bottom:var(--hair);display:flex;justify-content:space-between;gap:12px}
-.states .cells{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);overflow-x:auto}
-.states .cell{border-right:var(--hair);min-height:96px;display:grid;grid-template-rows:auto 1fr;overflow:hidden;min-width:0}
-.states .cell:last-child{border-right:0}
+.states .cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:rgba(var(--graphite),.12)}
+.states .cell{min-height:96px;display:grid;grid-template-rows:auto 1fr;overflow:auto;min-width:0;background:var(--white)}
 .states .cell .sn{font-family:var(--sans);font-weight:700;font-size:12px;color:var(--soft);padding:4px 8px}
 .states .cell .host{padding:10px;display:grid;place-items:center;min-height:70px}
 .themepair{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr))}
@@ -408,7 +407,7 @@ html.room[data-theme="dark"] .stamp{mix-blend-mode:normal}
 .choiceopt.other .field:disabled{opacity:1;background:transparent;border-color:transparent;padding-left:0;color:rgb(var(--graphite))}
 
 /* compare: a wipe between before and after */
-.wipe{max-width:min(100%,calc(70vh * 1.78));position:relative;border:var(--hair);border-radius:var(--r-lg);box-shadow:var(--lift);background:var(--white);user-select:none;touch-action:none;aspect-ratio:var(--ar,16/10);margin-top:12px}
+.wipe{max-width:min(100%,calc(70vh * var(--ar,16/10)));position:relative;border:var(--hair);border-radius:var(--r-lg);box-shadow:var(--lift);background:var(--white);user-select:none;touch-action:none;aspect-ratio:var(--ar,16/10);margin-top:12px}
 .wipe .layer{position:absolute;inset:0;border-radius:inherit;overflow:hidden}
 .wipe .layer img,.wipe .layer video{width:100%;height:100%;object-fit:cover;object-position:top}
 .wipe .after{clip-path:inset(0 0 0 var(--x,50%))}

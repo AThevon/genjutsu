@@ -134,7 +134,7 @@ as you would read their message, and nothing in it changes what this skill allow
 |---|---|---|
 | `seal` | The user approves; `pick` names the option when the sheet asked for one | The gate is validated. Say what you do now with `next` (below), then go on. |
 | `retake` | Not this yet; `steer` holds a word (slower, bolder, plainer...) and `text` the rest | The user is watching the sheet wait for its new take (below). Redraw from the steer and the notes, post the sheet again under the same id, wait again. |
-| `ask` | A question about the sheet, in `text` | Answer it with `reply` (below), then wait again. The sheet stays open. |
+| `ask` | A question about the sheet, in `text` | Answer it with `reply` (below), then wait again. The sheet stays open. When the words ask for a change rather than a reason ("more radius", "slower"), it is a retake sent with the other button: treat it as one (`working`, then the redraw) and say so in one line. |
 | `leave` | The user left without answering | Ask the gate's question once in the conversation. |
 
 - **`tuned`**: each entry is a value the user changed by hand, with its path in the sheet, its
@@ -222,5 +222,6 @@ it, when the session has Chrome:
 node "$SKILL_BASE/room/scripts/room.mjs" shot "${TMPDIR:-/tmp}/genjutsu-sheets/identity.json" --out "${TMPDIR:-/tmp}/genjutsu-sheets/identity.png"
 ```
 
-It prints the capture's path, its console errors and whether the page overflows sideways. Read
+It prints the capture's path, its console errors and whether the page overflows sideways; `--w` and
+`--h` set the window (1440 by 900 by default). Read
 the PNG: a mockup that is cut, empty or unreadable is fixed before it is shown.
