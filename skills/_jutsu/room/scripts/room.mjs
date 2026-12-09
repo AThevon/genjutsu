@@ -78,6 +78,13 @@ const FONTS = [
   ['Zen Kaku Gothic New', 900, 'zen-kaku-gothic-new-900-kanji.woff2'],
   ['JetBrains Mono', 500, 'jetbrains-mono-500-latin.woff2'],
 ]
+// The tab icon: the 幻 of the page header, drawn from its own face so it needs no font. index.html
+// carries it as a data: URI, which the static page keeps without a server; /favicon.ico answers
+// with the same mark.
+export function favicon() {
+  const m = readFileSync(join(APP, 'index.html'), 'utf8').match(/<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,([^"]+)">/)
+  return m ? decodeURIComponent(m[1]) : null
+}
 
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
@@ -624,7 +631,12 @@ function serve(argv) {
       const h = String(req.headers.host || '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase()
       if (!allowedHosts.has(h)) { res.writeHead(403); return res.end() }
     }
-    if (url.pathname === '/favicon.ico') { res.writeHead(204); return res.end() }
+    if (url.pathname === '/favicon.ico') {
+      const icon = favicon()
+      if (!icon) { res.writeHead(204); return res.end() }
+      res.writeHead(200, { 'content-type': TYPES['.svg'], ...security })
+      return res.end(icon)
+    }
     const prefix = `/r/${token}`
     if (url.pathname === `${prefix}`) { res.writeHead(302, { location: `${prefix}/` }); return res.end() }
     if (!url.pathname.startsWith(`${prefix}/`)) { res.writeHead(404); return res.end('not found') }
@@ -970,6 +982,10 @@ async function selfTest() {
   const page = await fetchText(`http://127.0.0.1:${info.port}/r/${info.token}/`)
   check(page.status === 200 && /<script src="app\/core\.js">/.test(page.text), 'the page is served')
   check(/script-src 'self'/.test(page.headers['content-security-policy'] || ''), 'the page carries a strict script policy')
+  const icon = favicon()
+  check(icon && /^<svg [^>]*viewBox='0 0 32 32'/.test(icon) && /<path d='M/.test(icon) && !/<text/.test(icon) && page.text.includes('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,'), 'the page shows the 幻 in its tab, drawn without a font')
+  const ico = await fetchText(`http://127.0.0.1:${info.port}/favicon.ico`)
+  check(ico.status === 200 && ico.headers['content-type'] === 'image/svg+xml' && ico.text === icon, '/favicon.ico answers with the same mark')
   const noToken = await fetchText(`http://127.0.0.1:${info.port}/r/${'0'.repeat(32)}/`)
   check(noToken.status === 404, 'a wrong token gets nothing')
   const rebound = await fetchText(`http://127.0.0.1:${info.port}/r/${info.token}/`, { host: 'evil.example' })
@@ -1121,6 +1137,7 @@ async function selfTest() {
   const html = readFileSync(out, 'utf8')
   check(/"mode":"static"/.test(html) && !/src="app\//.test(html), 'the static page is self-contained')
   check(/script-src 'sha256-/.test(html), 'the static page pins its scripts by hash')
+  check(html.includes('<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,') && /img-src data:/.test(html), 'the static page carries its tab icon inline, and its policy lets it load')
   const dollar = { id: 'price', kind: 'choice', title: 'Price $& and $\' and $$', question: 'Which $1?', options: [{ id: 'a', label: '$&' }, { id: 'b', label: "$'" }] }
   const page2 = renderStatic([dollar], { title: 'x' })
   const boot = /<script>(window\.ROOM_BOOT=[\s\S]*?)<\/script>/.exec(page2)

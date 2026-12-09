@@ -2,6 +2,19 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## v4.4.2 - 2026-12-09
+
+The room has an icon in its tab. It showed the browser's grey globe, so a room among other tabs
+was hard to find again.
+
+### Fixed
+
+- **The room's tab shows the red 幻 of its header**, served or as a static page. The mark is the
+  header's own glyph in Zen Kaku Gothic New 900, drawn as an SVG path so it needs no font, and
+  `app/index.html` carries it as a `data:` URI, so a page from `room.mjs render` keeps it without
+  a server. It takes the header's lighter red in a dark browser. `/favicon.ico` answers with the
+  same mark instead of an empty 204. `room.mjs --self-test` checks all three.
+
 ## v4.4.1 - 2026-12-09
 
 Two things the room got wrong in a real paint run, fixed. An agent that posted the identity and
