@@ -262,7 +262,8 @@ html.room[data-theme="dark"] .stamp{mix-blend-mode:normal}
 .option-body{padding:0 14px 14px;display:grid;gap:12px;flex:1;align-content:start}
 
 .stage{position:relative;height:var(--h,260px);background:var(--sunk);border:var(--hair);border-radius:var(--r-md);overflow:hidden;contain:layout paint;isolation:isolate}
-.stage .host{position:absolute;inset:0}
+/* the box is the room's: a stage's body rule reaches the host (rules.js), its size and margins do not */
+.stage .host{position:absolute;inset:0;margin:0;padding:0;border:0;width:auto;height:auto;min-width:0;min-height:0;max-width:none;max-height:none;transform:none}
 .stage .lbl{position:absolute;left:8px;bottom:6px;font-family:var(--sans);font-size:12px;color:var(--soft);z-index:3;pointer-events:none}
 .stage .scrub{position:absolute;left:8px;right:8px;top:6px;z-index:3;display:none;align-items:center;gap:8px;font-family:var(--sans);font-size:12px;color:var(--soft)}
 .stage.has-scroll .scrub{display:flex}

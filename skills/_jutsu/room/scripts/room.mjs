@@ -43,6 +43,7 @@ import { createHash, randomBytes } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync, statSync, lstatSync, chmodSync, mkdtempSync, realpathSync } from 'node:fs'
 import http from 'node:http'
 import net from 'node:net'
+import vm from 'node:vm'
 import { tmpdir, hostname } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -69,7 +70,7 @@ const TYPES = {
 const IMAGE_EXT = new Set(['.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.svg', '.mp4', '.webm'])
 
 // The app, in load order. render inlines them in this order too.
-export const APP_SCRIPTS = ['ease.js', 'core.js', 'motion.js', 'sheets.js', 'boot.js']
+export const APP_SCRIPTS = ['ease.js', 'rules.js', 'core.js', 'motion.js', 'sheets.js', 'boot.js']
 export const APP_STYLES = ['room.css']
 const FONTS = [
   ['Zen Kaku Gothic New', 500, 'zen-kaku-gothic-new-500-latin.woff2'],
@@ -206,8 +207,10 @@ function publicBase(info) {
   const h = info.host === '0.0.0.0' || info.host === '::' ? hostname() : info.host
   return `http://${h.includes(':') ? `[${h}]` : h}:${info.port}`
 }
-function roomURL(info, sheetId) {
-  return `${publicBase(info)}/r/${info.token}/${sheetId ? `#${encodeURIComponent(sheetId)}` : ''}`
+// No sheet in it: the page opens on the first sheet waiting for an answer. Naming the sheet just
+// posted sent the user to the second of two sheets posted in a row.
+function roomURL(info) {
+  return `${publicBase(info)}/r/${info.token}/`
 }
 
 // Is something already listening there? Used only to explain why a room did not start.
@@ -311,7 +314,7 @@ async function cmdOpen(argv) {
       clients = (r && r.json && r.json.clients) || 0
     }
   }
-  const url = roomURL(info, last.id)
+  const url = roomURL(info)
   console.log(`room: ${url}`)
   console.log(`room: sheet ${last.id} (${last.kind}), ${total} in this room${last.updated ? ', updated in place' : ''}`)
   if (clients > 0) console.log('room: a page is open: the sheet lands on it by itself, do not send the link again')
@@ -941,6 +944,17 @@ async function selfTest() {
   const origErr = console.error
   console.error = (...a) => errs.push(a.join(' '))
 
+  // The page's own rules, run here without a browser.
+  const rules = (() => { const ctx = { window: {} }; vm.runInNewContext(readFileSync(join(APP, 'rules.js'), 'utf8'), ctx); return ctx.window.RoomRules })()
+  const two = [{ id: 'identity', kind: 'identity' }, { id: 'motion', kind: 'motion' }]
+  check(rules.openingSheet(two, {}) === 'identity', 'two sheets posted in a row: the page opens on the first, not the newest')
+  check(rules.openingSheet(two, { identity: 'sealed' }) === 'motion' && rules.openingSheet(two, { identity: 'retake' }) === 'motion' && rules.openingSheet(two, { identity: 'left' }) === 'motion', 'it opens on the first sheet still waiting for an answer')
+  check(rules.openingSheet([{ id: 'r', kind: 'report' }, ...two], { identity: 'sealed', motion: 'sealed' }) === 'r' && rules.openingSheet([{ id: 'r', kind: 'report' }, two[1]], {}) === 'motion', 'a sheet that asks nothing is skipped, and with nothing waiting the first sheet opens')
+  const stageCSS = rules.hostCSS('html,body{margin:0;background:#101418;font-family:"Fraunces"}:root{--ink:#f3ead8}body.dark .stamp{color:var(--ink)}body > .stamp{padding:4px}html body::before{content:""}@media (min-width:600px){body{color:red}}.stamp{border:0}main body{x:y}', 'stage-root')
+  check(stageCSS === ':host,:host{margin:0;background:#101418;font-family:"Fraunces"}:host{--ink:#f3ead8}:host(.dark) .stamp{color:var(--ink)}:host > .stage-root > .stamp{padding:4px}:host::before{content:""}@media (min-width:600px){:host{color:red}}.stamp{border:0}main body{x:y}', 'a stage\'s html, body and :root rules reach its shadow host')
+  const motionJS = readFileSync(join(APP, 'motion.js'), 'utf8')
+  check(/RoomRules\.hostCSS\(cssClean\(st\.css\)/.test(motionJS) && /:host\{all:initial;font:/.test(motionJS) && !/\.stage-root\{[^}]*font:/.test(motionJS), 'the stage draws its CSS through hostCSS, its face on the host')
+
   check(cmdCheck(['check', bad]) === 5, 'an invalid sheet is refused with exit 5')
   check(errs.some(e => /duration/.test(e)), 'the refusal names the bad field')
   check(cmdCheck(['check', ...readdirExamples()]) === 0, 'every shipped example sheet is valid')
@@ -949,7 +963,7 @@ async function selfTest() {
   const code = await capture(() => cmdOpen(['open', sheetFile, '--project', project, '--no-open']))
   check(code === 0, 'open starts a room and posts the sheet')
   const urlLine = log.find(l => /^room: http/.test(l)) || ''
-  check(/\/r\/[0-9a-f]{32}\/#thesis$/.test(urlLine), 'the URL carries a token and the sheet')
+  check(/\/r\/[0-9a-f]{32}\/$/.test(urlLine), 'the URL carries a token and no sheet: the page picks where to open')
   const info = readJSON(join(roomDir(realpathSync(project)), 'room.json'))
   check(info && info.port > 0, 'room.json records the port')
 

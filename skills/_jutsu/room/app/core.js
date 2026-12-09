@@ -163,13 +163,7 @@
     return (R.drafts[id] ||= { pick: [], tuned: new Map(), notes: [], text: '', steer: '', retaking: false, other: '' })
   }
   function sheetById(id) { return R.sheets.find(s => s.id === id) }
-  function askOf(s) {
-    if (s.ask) return s.ask
-    if (s.kind === 'report') return 'none'
-    if (s.kind === 'choice' || s.kind === 'directions' || s.kind === 'variants') return 'pick'
-    if (Array.isArray(s.options) && s.options.length > 1) return 'pick'
-    return 'approve'
-  }
+  const { askOf, openingSheet } = window.RoomRules
   function statusOf(id) {
     const st = R.status[id] || 'open'
     return typeof st === 'string' ? st : 'open'
@@ -920,7 +914,8 @@
       R.arrived = cur.id
       return go(cur.id, { force: true })
     }
-    if (!R.current && R.sheets.length) return go(R.sheets[R.sheets.length - 1].id)
+    // a fresh page: the first sheet waiting for an answer, not the newest
+    if (!R.current && R.sheets.length) return go(openingSheet(R.sheets, R.status))
     // confirmed or reopened elsewhere (another tab, a change of mind): the sheet's lock and stamp follow
     if (cur && els.sheet && sealedBefore !== null && sealedBefore !== (statusOf(cur.id) === 'sealed')) {
       renderSheet(); updateWait(); renderCuts(); renderChrome(); renderBar()
@@ -989,10 +984,10 @@
     window.addEventListener('hashchange', () => { const id = decodeURIComponent(location.hash.slice(1)); if (id) go(id) })
     if (R.mode === 'static') {
       R.connected = true
-      // read the hash before applyState: drawing the newest sheet rewrites it
+      // read the hash before applyState: drawing the opening sheet rewrites it
       const want = decodeURIComponent(location.hash.slice(1))
       applyState(boot)
-      go(sheetById(want) ? want : (R.sheets[0] || {}).id, { force: true })
+      go(sheetById(want) ? want : openingSheet(R.sheets, R.status), { force: true })
     } else {
       const want = decodeURIComponent(location.hash.slice(1))
       refresh().then(() => { if (want && sheetById(want)) go(want, { force: true }) })
