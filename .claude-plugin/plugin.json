@@ -6,7 +6,7 @@
   "homepage": "https://genjutsu.athevon.dev",
   "documentationUrl": "https://genjutsu.athevon.dev/docs",
   "supportUrl": "https://github.com/AThevon/genjutsu/issues/new/choose",
-  "icon": "./assets/logo.png",
+  "icon": "./.claude-plugin/icon.png",
   "repository": "https://github.com/AThevon/genjutsu",
   "license": "MIT",
   "keywords": [

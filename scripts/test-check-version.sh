@@ -41,6 +41,19 @@ fixture unreleased 4.0.0 4.0.0 "## Unreleased"
 fixture no-date 4.0.0 4.0.0 "## v4.0.0"
 fixture empty-version "" "" "## v4.0.0 - 2026-10-01"
 
+# other-hosts <name> <root plugin.json> <cursor plugin.json> <cursor marketplace>
+other_hosts() {
+  fixture "$1" 4.0.0 4.0.0 "## v4.0.0 - 2026-10-01"
+  mkdir -p "$WORK/$1/.cursor-plugin"
+  printf '{ "name": "genjutsu", "version": "%s" }\n' "$2" > "$WORK/$1/plugin.json"
+  printf '{ "name": "genjutsu", "version": "%s" }\n' "$3" > "$WORK/$1/.cursor-plugin/plugin.json"
+  printf '{ "name": "genjutsu", "metadata": { "version": "%s" } }\n' "$4" > "$WORK/$1/.cursor-plugin/marketplace.json"
+}
+other_hosts hosts-agree 4.0.0 4.0.0 4.0.0
+other_hosts root-off 3.6.0 4.0.0 4.0.0
+other_hosts cursor-off 4.0.0 3.6.0 4.0.0
+other_hosts cursor-market-off 4.0.0 4.0.0 ""
+
 expect "all three agree" 0 "$WORK/agree"
 expect "plugin.json differs" 1 "$WORK/plugin-off"
 expect "marketplace.json differs" 1 "$WORK/market-off"
@@ -51,6 +64,10 @@ expect "empty versions never count as agreeing" 1 "$WORK/empty-version"
 expect "tag push, matching tag" 0 "$WORK/agree" GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v4.0.0
 expect "tag push, stale tag" 1 "$WORK/agree" GITHUB_REF_TYPE=tag GITHUB_REF_NAME=v3.6.0
 expect "branch push ignores the ref name" 0 "$WORK/agree" GITHUB_REF_TYPE=branch GITHUB_REF_NAME=feat/v4.0
+expect "other hosts' manifests agree" 0 "$WORK/hosts-agree"
+expect "the Agent Plugins plugin.json differs" 1 "$WORK/root-off"
+expect "Cursor's plugin.json differs" 1 "$WORK/cursor-off"
+expect "Cursor's marketplace.json has no version" 1 "$WORK/cursor-market-off"
 expect "this repository" 0 "$ROOT"
 
 echo

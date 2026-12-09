@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# The version is written in three places, and a release reads a fourth.
+# The version is written in three places, and a release reads a fourth. The
+# manifests other hosts read (the Agent Plugins plugin.json at the root, and
+# Cursor's two under .cursor-plugin) carry it too, and are held to the same.
 #
 # v3.6.0 was tagged and published while plugin.json and marketplace.json still
 # said 3.5.0 and the CHANGELOG had no entry for it. Nothing failed: the tag, the
@@ -45,6 +47,18 @@ if [ -z "$plugin" ] || [ "$plugin" != "$market" ] || [ "$plugin" != "$changelog"
   echo "FAIL: plugin.json .version, marketplace.json .metadata.version and the first CHANGELOG entry must be equal."
   status=1
 fi
+
+# Each of these is checked when it exists: a manifest that is there must agree.
+for entry in "plugin.json:version" ".cursor-plugin/plugin.json:version" ".cursor-plugin/marketplace.json:metadata.version"; do
+  file="${entry%%:*}"
+  [ -f "$ROOT/$file" ] || continue
+  value="$(json_field "$ROOT/$file" "${entry#*:}")"
+  printf '%-20s %s\n' "$file" "$value"
+  if [ "$value" != "$plugin" ]; then
+    echo "FAIL: $file .${entry#*:} must equal .claude-plugin/plugin.json .version."
+    status=1
+  fi
+done
 
 if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
   echo "tag                  ${GITHUB_REF_NAME:-}"

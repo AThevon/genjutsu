@@ -31,7 +31,13 @@ npx skills add https://genjutsu.athevon.dev -g
 
 Then describe the task to your agent, or call the `genjutsu` skill by name (`/genjutsu` in Claude Code). The same command installs it for Claude Code, Codex, Cursor, Gemini CLI, OpenCode, GitHub Copilot and the other agents it finds on your machine. Update with `npx skills update -g`; the `-g` installs for your user instead of into the repository your terminal is in. Use the URL, not the repository: `npx skills add AThevon/genjutsu` installs the skills without their modules.
 
-Or install it as a Claude Code plugin, from inside a session, which adds `/genjutsu:cast`, `/genjutsu:paint` and `/genjutsu:bunshin`: run `/plugin marketplace add AThevon/genjutsu`, then `/plugin install genjutsu`. Project scope, claude.ai, Cowork, every other agent and what `bunshin` needs installed with it are in the [install guide](https://genjutsu.athevon.dev/docs/install).
+Or install it as a Claude Code plugin, from inside a session, which adds `/genjutsu:cast`, `/genjutsu:paint` and `/genjutsu:bunshin`: run `/plugin marketplace add AThevon/genjutsu`, then `/plugin install genjutsu`. On Claude Code 2.1.275 or later it is one line:
+
+```
+/plugin install genjutsu --marketplace AThevon/genjutsu
+```
+
+The same repository is a Cursor plugin (`.cursor-plugin/`) and an [Agent Plugins](https://agent-plugins.org) package (`plugin.json` at the root). Project scope, claude.ai, Cowork, every other agent and what `bunshin` needs installed with it are in the [install guide](https://genjutsu.athevon.dev/docs/install).
 
 ## Three scales
 
@@ -87,6 +93,15 @@ Two of nine recorded examples. The other seven, including the three that came ou
 <p align="center"><img src="./assets/room.png" alt="The room: three takes of an inbox entrance played side by side, the picked one outlined in red, ready to seal" width="880" /></p>
 
 genjutsu keeps a catalogue of the defaults a model reaches for when nobody asked (the numbered eyebrow, three equal cards, an invented `ESTD. 2018`). One command lists them in any project with their `file:line`: [the tells field guide](https://genjutsu.athevon.dev/docs/tells).
+
+## What it runs and what it sends
+
+genjutsu is instructions and a few local scripts. It has no server of its own, no account and no telemetry.
+
+- **On your machine.** The skills ask your agent to read and edit your project and to run local commands: your own build and dev server, `python3` for the audit (`design-audit/scripts/audit.py`) and the design dataset search (`ui-ux-pro-max/scripts/search.py`, which reads CSV files shipped with the plugin), `node` for the room (`room/scripts/room.mjs`) and, in `bunshin`, for the screenshots (`orchestration/scripts/shoot.mjs`, which drives your installed Chrome or Chromium headless against your build folder). None of these scripts installs anything; when a change needs a library (GSAP, Motion, Three.js), your agent adds it with your package manager, as one more edit to review.
+- **The room** listens on 127.0.0.1 only, on a port the system picks, behind a token in its URL, and opens in your browser. Set `GENJUTSU_ROOM_HOST` to bind another address, for example over SSH.
+- **What leaves your machine.** Nothing is sent by genjutsu itself. The room page loads the Google Fonts a proposal names from fonts.googleapis.com, and shows images from the addresses a sheet gives. `cast`, `paint` and `bunshin` let your agent search the web for current library documentation, and `bunshin` reads the pages and profiles you point it at. `bunshin` offers once to install [Impeccable](https://impeccable.style) with `npx impeccable install`, and only runs it if you say yes.
+- **Feedback.** A finished run prints a link to a prefilled GitHub issue. It is never opened or filed for you, and it carries nothing from your project.
 
 ## What is tested and what is not
 
