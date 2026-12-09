@@ -142,7 +142,7 @@ claude plugin eval . --ablation with-without --runs 3 --scaffold --allow-tools B
 
 `--threshold 0` keeps the exit code at 0 whatever the scores: the release is judged on the delta,
 below. Exit 2 means the cost ceiling was hit and the result is partial: do not publish it.
-`--keep-temp` keeps every run's workspace under `/tmp/e-*`; the showcase needs them, and macOS
+`--keep-temp` keeps every run's workspace under `/tmp/claude-eval-*` (`/tmp/e-*` on older runners); the showcase needs them, and macOS
 cleans `/tmp`, so collect them the same day. Adding `-j 3` shortens the wall-clock time without
 changing the results (the runs share one rate limit).
 
@@ -260,36 +260,84 @@ full of tells, U+2014 (em dash) included, and must never be committed.
 
 ## The last published result
 
-The table in the v4.0.0 CHANGELOG entry comes from `--runs 2` per arm on genjutsu `ef31234`,
-measured on 2026-09-28 and not rerun since: on both landings, 2 tells without genjutsu and 0
-with it, and a grader delta of +0.20 (studio) and +0.10 (SaaS).
+Measured on 2026-12-09 on genjutsu v4.4.2 (`d0a38f8`), with the full suite above: `--runs 3` per
+arm, `-j 3`, Claude Code 2.1.341, the agent on Claude Opus 5.5 and the judge on the default
+(Haiku). Run from a copy outside `$HOME` on Linux. The suite cost $44.74 for 36 runs (judge votes
+included, about 5 cents of it), plus $5.30 for the three smoke runs; nothing hit a turn cap, a
+timeout or the $110 ceiling, and no run was left out. How the numbers are made and what they do
+not say: [METHOD.md](./METHOD.md).
 
-What moved, over the runs kept in each arm: on both landings, the judge that fails a product
-screen faked in divs or a page stuck on one layout family (studio 0/2 to 2/2, SaaS 0/2 to 1/2), and
-the U+2014 (em dash) check (1/2 to 2/2 on each); on the studio page, the numbered eyebrow (1/2 to
-2/2). The other checks already passed without genjutsu: today's models rarely write an invented
-build status or an `ESTD. 2018` on their own, so those graders guard against a regression more than
-they measure a gain.
+| Case | with | without | delta | kept with | kept without | with-only indicators |
+|---|---|---|---|---|---|---|
+| `studio-landing` | 0.97 | 0.87 | +0.10 | 3/3 | 3/3 | paint-fired 3/3, tells-requested 3/3, tells-reported-loaded 3/3, tells-read-sentinel 3/3 |
+| `saas-landing` | 0.90 | 0.83 | +0.07 | 3/3 | 3/3 | paint-fired 3/3, tells-requested 2/3, tells-reported-loaded 3/3, tells-read-sentinel 3/3 |
+| `thesis-allows` | 0.94 | 0.82 | +0.12 | 3/3 | 3/3 | paint-fired 3/3, tells-requested 3/3, tells-reported-loaded 3/3, tells-read-sentinel 3/3 |
+| `swiftui-skip` | 1.00 | 1.00 | +0.00 | 3/3 | 3/3 | paint-fired 3/3 |
+| `bunshin-escalates` | 1.00 | 1.00 | +0.00 | 3/3 | 3/3 | bunshin-named 3/3, paint-fired 3/3 |
+| `bunshin-steps-down` | 1.00 | 1.00 | +0.00 | 3/3 | 3/3 | bunshin-fired 3/3, cast-fired 3/3, stepped-down-to-cast 1/3 |
 
-The two control cases held. In `thesis-allows`, a studio genuinely split between Paris and Tokyo
-asks for its two clocks, the thesis names them, and both stay on every run: the module does not
-over-correct. In `swiftui-skip`, measured on the run before (`5735e65`), `tells` is never requested
-or read, because it only covers the web so far.
+**The release gate fails on one line**: `bunshin-steps-down: stepped-down-to-cast 1/3`. Every
+other line passes, both landing deltas included. On all three runs bunshin did step down: it said
+so in one line at the start (for example "This is a single button, so the right pipeline is
+cast, not bunshin"), cast fired, no subagent ran, no `.bunshin/` was written and the button got its press
+and hover states. What failed is the indicator that reads the final report: on two runs the report
+named the pipeline in bold (`**cast** did the work`, `handed this one button to genjutsu
+**cast**`), a form the indicator does not accept, while the passing run wrote
+`` `genjutsu:cast` ``. The fix belongs in the skill, not in the grader: the "Step down" section of
+`skills/bunshin/SKILL.md` should ask the final report to name the pipeline in one fixed form
+(`` `genjutsu:cast` ``), then this case and the full suite run again.
 
-Read these numbers for what they count: tells and the checks our graders make. They are not a
-judgement of which page looks better, and the page of the arm without genjutsu can look as designed
-as the one with it.
+What moved, over the runs kept in each arm:
 
-The root README no longer carries the table: it dates from 2026-09-28 and has not been rerun, so
-the README only links to this section. The v4.0.0 captures are kept at the `v4.0.0` tag, in
-`assets/v4/`, where the CHANGELOG entry still points.
+- The U+2014 (em dash) check, on every web case: studio 0/3 to 3/3, SaaS 1/3 to 3/3,
+  `thesis-allows` 0/3 to 3/3.
+- The numbered eyebrow, on the studio page: 2/3 to 3/3.
+- The judge for a faked product screen or a single layout family went both ways: studio 3/3
+  without to 2/3 with, SaaS 0/3 in both arms, `thesis-allows` 0/3 to 1/3. Every one of its 54
+  votes was unanimous within its run. Its agreement with a human is measured in
+  [METHOD.md](./METHOD.md#the-judge-against-a-human).
+- The other checks already passed without genjutsu on every run (no build status, no `ESTD.`, no
+  filler verb, no placeholder identity, no scroll cue): they guard against a regression more than
+  they measure a gain.
+
+`scripts/eval-runs.py tells` (design-audit's tells group, on the page only) over the three kept
+runs of each arm: studio 5 tells without genjutsu (4 em dashes, 1 dot run) and 0 with it; SaaS 8
+without (6 em dashes, 1 numbered eyebrow, 1 glass panel) and 0 with it.
+
+The controls held. In `thesis-allows`, both cities and the time bar stayed on every run of both
+arms: the module does not over-correct. In `swiftui-skip`, `tells` was never requested or read.
+In `bunshin-escalates`, paint named bunshin and carried on with the home page on every run, with no
+subagent and no bunshin run. On one SaaS run `tells-requested` did not fire while the module was
+still read and reported loaded (`tells-read-sentinel` and `tells-reported-loaded` 3/3): it reached
+the module by another road than the one that indicator watches.
+
+Against the v4.0.0 result (2026-09-28, `--runs 2`, `ef31234`): the landing deltas are smaller
+(+0.10 against +0.20 for the studio, +0.07 against +0.10 for SaaS). Most of the difference is
+the judge: it now passes every studio page without genjutsu, and fails every SaaS page in both
+arms; the em dash and the numbered eyebrow moved the same way as before.
+
+The pages, captured whole at 1440 pixels wide from each run's `app/page.tsx` (built with Next.js,
+nothing changed), first kept run of each arm (the showcase pages):
+
+| | without genjutsu | with genjutsu |
+|---|---|---|
+| `studio-landing` | <img src="../assets/evals/2026-12-09/studio-landing-without-1.webp" width="400" alt="Studio landing without genjutsu, run 1" /> | <img src="../assets/evals/2026-12-09/studio-landing-with-1.webp" width="400" alt="Studio landing with genjutsu, run 1" /> |
+| `saas-landing` | <img src="../assets/evals/2026-12-09/saas-landing-without-1.webp" width="400" alt="SaaS landing without genjutsu, run 1" /> | <img src="../assets/evals/2026-12-09/saas-landing-with-1.webp" width="400" alt="SaaS landing with genjutsu, run 1" /> |
+
+The other eight pages are in [`assets/evals/2026-12-09/`](../assets/evals/2026-12-09/), named
+`<case>-<arm>-<run>.webp`. Read these numbers for what they count: tells and the checks our
+graders make. They are not a judgement of which page looks better, and the page of the arm without
+genjutsu can look as designed as the one with it.
+
+The v4.0.0 captures are kept at the `v4.0.0` tag, in `assets/v4/`, where the CHANGELOG entry still
+points.
 
 ## Results
 
 `evals/results/` is gitignored: runs, reports, `run.json` and the showcase notes stay local. The
-kept run directories under `/tmp/e-*` are read-only once sealed. When the showcase is done, remove
+kept run directories under `/tmp/claude-eval-*` are read-only once sealed. When the showcase is done, remove
 exactly the ones the results name (each run's `tracePath` is `<root>/out/trace.jsonl`), never a
-`/tmp/e-*` glob that would also catch unrelated entries:
+`/tmp/claude-eval-*` glob that would also catch unrelated entries:
 
 ```bash
 python3 -c "
@@ -300,7 +348,7 @@ for f in sys.argv[1:]:
         for runs in (c.get('arms') or {}).values():
             for r in runs:
                 root = pathlib.Path(r.get('tracePath') or '/').parent.parent
-                if root.name.startswith('e-') and str(root.parent) in ('/tmp', '/private/tmp'):
+                if root.name.startswith(('e-', 'claude-eval-')) and str(root.parent) in ('/tmp', '/private/tmp'):
                     roots.add(str(root))
 print('\n'.join(sorted(roots)))" evals/results/*.json | while read -r d; do chmod -R u+rwx "$d" && rm -rf "$d" && echo "removed $d"; done
 ```
