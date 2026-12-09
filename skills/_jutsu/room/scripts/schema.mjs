@@ -145,6 +145,7 @@ function html(v, p, e) {
   // the page it is drawn as: its width, the whole page's height, the frame's shape
   if (v.width !== undefined && !(Number.isFinite(v.width) && v.width >= 240 && v.width <= 3840)) e.push(`${p}.width: pixels, 240 to 3840`)
   if (v.height !== undefined && !(Number.isFinite(v.height) && v.height >= 200 && v.height <= 8000)) e.push(`${p}.height: the whole page in pixels, 200 to 8000`)
+  if (v.file !== undefined && !isStr(v.file)) e.push(`${p}.file: the html file the first viewport is read from again on every post`)
   if (v.aspect !== undefined && !(isStr(v.aspect) && /^\d+(\.\d+)?\s*\/\s*\d+(\.\d+)?$/.test(v.aspect))) e.push(`${p}.aspect: like "16 / 9"`)
 }
 
@@ -204,6 +205,7 @@ function directionsSheet(s, e) {
     if (o.kicker !== undefined && !(isStr(o.kicker) && o.kicker.length <= 60)) e.push(`${p}.kicker: one short line above the name, 60 characters at most`)
     if (o.quiet !== undefined && typeof o.quiet !== 'boolean') e.push(`${p}.quiet: true draws the card stepped back, compact`)
     if (o.inspiration !== undefined && !(Array.isArray(o.inspiration) && o.inspiration.length <= 3 && o.inspiration.every(x => isObj(x) && isStr(x.image) && (x.label === undefined || isStr(x.label))))) e.push(`${p}.inspiration: up to three {"image", "label"}, shown small and labelled, never as the build`)
+    for (const k of ['kept', 'risk', 'world', 'motion', 'allowed', 'type', 'story', 'details']) if (o[k] !== undefined && typeof o[k] !== 'string') e.push(`${p}.${k}: a string`)
     if (o.facts !== undefined && !(Array.isArray(o.facts) && o.facts.length <= 12 && o.facts.every(x => isObj(x) && isStr(x.label) && isStr(x.text)))) e.push(`${p}.facts: up to twelve {"label", "text"}`)
   })
   if (s.canon !== undefined && !(s.options || []).some(o => o.id === s.canon)) e.push('canon: the id of one option')

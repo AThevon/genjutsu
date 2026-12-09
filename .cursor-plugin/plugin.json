@@ -1,7 +1,7 @@
 {
   "name": "genjutsu",
   "displayName": "genjutsu",
-  "version": "4.4.2",
+  "version": "4.4.3",
   "description": "Creative coding skills: cast motion and micro-interactions into an interface, paint a product's visual signature, or build a whole website with bunshin. Web, Android (Compose) and Apple (SwiftUI). Anti-AI-slop.",
   "author": {
     "name": "Adrien Thevon",
