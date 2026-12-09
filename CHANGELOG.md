@@ -14,6 +14,9 @@ was hard to find again.
   `app/index.html` carries it as a `data:` URI, so a page from `room.mjs render` keeps it without
   a server. It takes the header's lighter red in a dark browser. `/favicon.ico` answers with the
   same mark instead of an empty 204. `room.mjs --self-test` checks all three.
+- `room.mjs --self-test` no longer races the five-second hold of a confirmed choice: it checked
+  the hold with a CLI wait whose shortest timeout is those same five seconds, and failed on a slow
+  runner.
 
 ## v4.4.1 - 2026-12-09
 

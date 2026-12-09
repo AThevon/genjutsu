@@ -1074,7 +1074,8 @@ async function selfTest() {
   // A change of mind: a confirmed choice is held a few seconds before the agent gets it.
   const round3 = after.sheets.find(s => s.id === 'thesis').round
   const s1 = JSON.parse((await post('/api/answer', { sheet: 'thesis', action: 'seal', round: round3 })).text)
-  check(await capture(() => cmdWait(['wait', 'thesis', '--project', project, '--timeout', '2'])) === 3, 'a confirmed choice is held before the agent gets it')
+  // A one-second wait on the API: the CLI's shortest is 5 s, the hold itself, and on a slow runner it could see the hold end.
+  check((await fetchText(`${api}/api/wait?sheet=thesis&ms=1000`, { 'x-room-cli': '1' })).status === 204, 'a confirmed choice is held before the agent gets it')
   check((await post('/api/retract', { sheet: 'thesis', seq: s1.seq })).status === 200 && (await stateNow()).status.thesis === 'open', 'the user can change their mind while it is held')
   const s2 = JSON.parse((await post('/api/answer', { sheet: 'thesis', action: 'seal', round: round3 })).text)
   const t0 = Date.now()
