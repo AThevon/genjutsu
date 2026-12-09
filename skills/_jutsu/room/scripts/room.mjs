@@ -48,7 +48,7 @@ import { tmpdir, hostname } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { validateSheet, KINDS } from './schema.mjs'
-import { sheetFromImpeccable, impeccableAnswer, payloadRoots } from './impeccable.mjs'
+import { sheetFromImpeccable, impeccableAnswer, payloadRoots, htmlViewport } from './impeccable.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const APP = resolve(HERE, '../app')
@@ -260,6 +260,22 @@ function loadSheet(file) {
   const errors = validateSheet(sheet)
   const files = []
   const base = dirname(path)
+  // A first viewport drawn from an html file ({"html", "css", "file"}) is read again from that
+  // file on every post: the page shows the file as it is now, never the copy taken when the
+  // sheet was written. The path itself stays on this side.
+  for (const o of Array.isArray(sheet && sheet.options) ? sheet.options : []) {
+    const v = o && o.viewport
+    if (!v || typeof v.file !== 'string') continue
+    const abs = isAbsolute(v.file) ? v.file : resolve(base, v.file)
+    if (existsSync(abs)) {
+      try {
+        const fresh = htmlViewport(abs)
+        v.html = fresh.html; v.css = fresh.css
+        if (fresh.fonts.length) o.fonts = fresh.fonts
+      } catch (e) { errors.push(`viewport file "${v.file}": ${e.message}`) }
+    }
+    delete v.file
+  }
   // Every {"image": "<path>"} in the sheet becomes a served file. Only these are served.
   const walk = node => {
     if (Array.isArray(node)) return node.forEach(walk)
@@ -1113,6 +1129,13 @@ async function selfTest() {
   check(lead.viewport && /Bring it/.test(lead.viewport.html) && !/script|alert/.test(lead.viewport.html) && /e8452c/.test(lead.viewport.css) && lead.fonts[0].family === 'Work Sans', 'a first-viewport file is drawn, its faces named, its script dropped')
   check(lead.motion === 'Rows settle, 320ms' && lead.facts.some(f => /microfiche|x$/.test(f.label) || /Owns/.test(f.text)), 'the card carries the interaction thesis and its raises')
   check(!imp.options[2].image, 'a comp not generated yet is left out, not broken')
+  {
+    const html0 = readFileSync(join(base, 'first.html'), 'utf8')
+    writeFileSync(join(base, 'first.html'), html0.replace('Bring it', 'Bring it again'))
+    const again = loadSheet(join(base, 'imp-sheet.json'))
+    check(/Bring it again/.test(again.sheet.options[0].viewport.html) && again.sheet.options[0].viewport.file === undefined, 'posting the sheet again reads the first-viewport file as it is now, and keeps its path on this side')
+    writeFileSync(join(base, 'first.html'), html0)
+  }
   check(imp.steers.join(',') === 'plain,safer,bolder', 'a retake offers the re-roll registers')
   check(JSON.stringify(impeccableAnswer(imp, { action: 'seal', pick: 'canon' })) === '{"optionId":"canon","ping":"--kind canon"}', 'picking the standard answers canon')
   check(JSON.stringify(impeccableAnswer(imp, { action: 'seal', pick: 'assigned' })) === '{"optionId":"assigned","html":"first.html","ping":"--kind assigned"}', 'a pick hands back its html file and its choice ping')

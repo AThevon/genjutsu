@@ -100,16 +100,19 @@
     box.append(ifr)
     const fit = () => {
       const w = box.clientWidth, H = box.clientHeight
-      const dw = widths[dev], s = w / dw
+      const dw = widths[dev]
+      // mobile: a whole phone screen (390 by 844) stood in the same box, centred, never blown up
+      const s = dev === 'mobile' ? Math.min(w / dw, H / 844, 1) : w / dw
       ifr.style.width = `${dw}px`
-      ifr.style.height = `${H / s}px`
+      ifr.style.height = `${(dev === 'mobile' ? Math.min(844, H / s) : H / s)}px`
       ifr.style.transform = `scale(${s})`
-      if (dev === 'mobile') { const mw = Math.min(w, 390 * Math.min(1, H / 844) * 1.6); ifr.style.left = `${(w - dw * s) / 2}px`; void mw }
-      else ifr.style.left = '0'
+      ifr.style.left = dev === 'mobile' ? `${(w - dw * s) / 2}px` : '0'
+      ifr.style.top = dev === 'mobile' ? `${Math.max(0, (H - 844 * s) / 2)}px` : '0'
+      box.classList.toggle('phone', dev === 'mobile')
     }
     if (opts.devices !== false) {
       const bar = h('div', { class: 'dev' })
-      ;['desktop', 'mobile'].forEach(d => bar.append(h('button', { 'aria-pressed': String(d === dev), onclick: () => { dev = d; bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d))); box.style.aspectRatio = d === 'mobile' ? '9 / 16' : opts.aspect || '16 / 10'; requestAnimationFrame(fit) } }, d)))
+      ;['desktop', 'mobile'].forEach(d => bar.append(h('button', { 'aria-pressed': String(d === dev), onclick: () => { dev = d; bar.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === d))); requestAnimationFrame(fit) } }, d)))
       box.append(bar)
     }
     new ResizeObserver(fit).observe(box)
@@ -295,29 +298,85 @@
 
   // ----------------------------------------------------------------- directions
 
+  // The motion line in a few words: its first sentence, without the values in brackets. The
+  // whole line stays one click away, and in Technical details.
+  function gist(t) {
+    let s = String(t || '').trim()
+    for (let prev = ''; prev !== s;) { prev = s; s = s.replace(/\s*\([^()]*\)/g, '') }
+    const m = s.match(/^[\s\S]*?[.!?](?=\s|$)/)
+    s = (m ? m[0] : s).replace(/^\s*signature\s*:\s*/i, '').trim()
+    if (s.length > 170) s = `${s.slice(0, 168).replace(/[\s,;:]+\S*$/, '')}…`
+    return s.charAt(0).toUpperCase() + s.slice(1)
+  }
+
+  // The decision, laid out: the directions still in play side by side in full, the ones set
+  // aside in a compact row under them, the category's standard as a quiet way out at the end.
   R.kinds.directions = function (s, ctx) {
     const fr = ctx.lang === 'fr'
-    const el = h('div', { class: 'cards' })
-    s.options.forEach((o, i) => {
-      const pal = (o.palette || []).map(c => (typeof c === 'object' ? c.value : c))
-      const line = (k, v) => v && h('div', null, h('span', { class: 'k' }, k), v)
-      // a quiet card (a direction stepped back) shows no first viewport, only its read
-      const view = o.quiet ? null : o.viewport ? frame(o.viewport, ctx, { note: `${o.name} · first viewport`, aspect: o.viewport.aspect || '16 / 10', fonts: o.fonts }) : o.image ? frame({ image: o.image }, ctx, { note: o.name }) : null
-      // what a direction draws from, small and labelled: never the promise of the build
+    const el = h('div', { class: 'dirs' })
+    const lead = [], aside = [], out = []
+    s.options.forEach((o, i) => (s.canon === o.id && o.quiet ? out : o.quiet ? aside : lead).push([o, i]))
+    if (!lead.length) lead.push(...aside.splice(0, Math.min(2, aside.length)))
+    const pick = o => ctx.pick(o.id)
+    const pal = o => (o.palette || []).map(c => (typeof c === 'object' ? c.value : c))
+    const letterOf = i => String.fromCharCode(65 + i)
+
+    const leadEl = h('div', { class: `dirs-lead${lead.length === 1 ? ' one' : ''}` })
+    for (const [o, i] of lead) {
+      const view = o.viewport ? frame(o.viewport, ctx, { note: `${o.name} · ${fr ? 'premier écran' : 'first viewport'}`, aspect: o.viewport.aspect || '16 / 10', fonts: o.fonts })
+        : o.image ? frame({ image: o.image }, ctx, { note: o.name }) : null
       const insp = (o.inspiration || []).length ? h('div', { class: 'insp' }, o.inspiration.map(x => h('figure', { 'data-insp': '' },
-        frame({ image: x.image }, ctx, { note: `${o.name} · ${fr ? 'inspiration' : 'inspiration'}`, aspect: '4 / 3', devices: false }),
-        h('figcaption', null, fr ? 'inspiration' : 'inspiration', x.label ? ` · ${x.label}` : '')))) : null
-      // an inspiration that does not load leaves, rather than showing its alt text
+        frame({ image: x.image }, ctx, { note: `${o.name} · inspiration`, aspect: '4 / 3', devices: false }),
+        h('figcaption', null, 'inspiration', x.label ? ` · ${x.label}` : '')))) : null
       if (insp) insp.querySelectorAll('img').forEach(img => img.addEventListener('error', () => { const f = img.closest('[data-insp]'); if (f) f.remove() }, { once: true }))
+      const p = pal(o)
+      const row = (k, v, cls) => v && h('div', { class: cls || '' }, h('span', { class: 'k' }, k), v)
+      const short = o.motion ? gist(o.motion) : ''
+      // everything else, folded: the user decides on the screen, the world, the palette and the motion
+      const more = [
+        o.motion && short !== o.motion ? row(fr ? 'mouvement, en entier' : 'motion, in full', o.motion) : null,
+        row('type', o.type), row(fr ? 'histoire' : 'story', o.story), row(fr ? 'motifs permis' : 'allowed patterns', o.allowed),
+        ...(o.facts || []).map(f => row(f.label, f.text)),
+        o.details ? h('p', null, o.details) : null,
+      ].filter(Boolean)
       const body = h('div', { class: 'dir' }, view, insp,
         h('div', { class: 'lines' },
-          line(fr ? 'monde' : 'world', o.world), line(fr ? 'histoire' : 'story', o.story),
-          pal.length ? h('div', null, h('span', { class: 'k' }, fr ? 'palette' : 'palette'), h('div', { class: 'chips' }, pal.map(c => h('i', { style: { background: c }, title: c })))) : null,
-          line('type', o.type), line(fr ? 'mouvement' : 'motion', o.motion), line(fr ? 'motifs permis' : 'allowed patterns', o.allowed),
-          (o.facts || []).map(f => line(f.label, f.text)),
-          o.details && h('details', null, h('summary', { class: 'hintline', style: { cursor: 'pointer' } }, fr ? 'détails' : 'details'), h('p', { style: { marginTop: '6px', fontSize: '13.5px' } }, o.details))))
-      el.append(optionCard(s, o, i, ctx, body))
-    })
+          row(fr ? 'monde' : 'world', o.world),
+          p.length ? h('div', null, h('span', { class: 'k' }, 'palette'), h('div', { class: 'dots' }, p.map(c => h('span', { class: 'dot', title: c }, h('i', { style: { background: c } }), h('span', { class: 'tech' }, hex(c)))))) : null,
+          row(fr ? 'mouvement' : 'motion', short)),
+        h('button', { class: 'btn pickbtn', onclick: e => { e.stopPropagation(); pick(o) } },
+          h('span', { class: 'to' }, fr ? `Choisir ${letterOf(i)}` : `Pick ${letterOf(i)}`), h('span', { class: 'is' }, fr ? `${letterOf(i)} choisie` : `${letterOf(i)} picked`)),
+        more.length ? h('details', { class: 'more' }, h('summary', null, fr ? `Détails (${more.length})` : `Details (${more.length})`), h('div', { class: 'lines' }, more)) : null)
+      leadEl.append(optionCard(s, o, i, ctx, body))
+    }
+    el.append(leadEl)
+
+    // set aside: a thumbnail, the name and what it leaves to the others, still pickable
+    if (aside.length) {
+      const grid = h('div', { class: 'dirs-aside' })
+      for (const [o, i] of aside) {
+        const img = (o.inspiration || [])[0]
+        const thumb = img ? h('img', { src: ctx.fileURL(img.image), alt: '', loading: 'lazy', onerror: e => e.target.remove() })
+          : pal(o).length ? h('span', { class: 'band' }, pal(o).map(c => h('i', { style: { background: c } }))) : null
+        grid.append(h('section', { class: 'option mini', 'data-option': o.id },
+          h('button', { class: 'option-head', onclick: () => pick(o) },
+            h('span', { class: 'thumb' }, thumb),
+            h('span', { class: 'letter' }, letterOf(i), svg('svg', { viewBox: '0 0 46 46', 'aria-hidden': 'true' }, svg('path', { d: 'M23 3c11 0 20 8 20 19 0 12-9 21-21 21C10 43 3 34 3 23 3 12 12 4 25 4' }))),
+            h('span', { class: 'nm' }, o.name), h('span', { class: 'pk' }, fr ? 'choisie' : 'picked'),
+            h('span', { class: 'sum' }, o.kept ? h('span', null, h('b', null, fr ? 'Ce qui en reste : ' : 'What it leaves: '), o.kept) : o.thesis))))
+      }
+      el.append(h('section', { class: 'dirs-others' }, h('h2', { class: 'kicker' }, fr ? `Écartées (${aside.length}) : on peut encore en prendre une` : `Set aside (${aside.length}): still yours to take`), grid))
+    }
+
+    // the category's standard: the way out, never a contender on the same footing
+    for (const [o, i] of out) {
+      el.append(h('section', { class: 'option exit', 'data-option': o.id },
+        h('button', { class: 'option-head', onclick: () => pick(o) },
+          h('span', { class: 'letter' }, letterOf(i), svg('svg', { viewBox: '0 0 46 46', 'aria-hidden': 'true' }, svg('path', { d: 'M23 3c11 0 20 8 20 19 0 12-9 21-21 21C10 43 3 34 3 23 3 12 12 4 25 4' }))),
+          h('span', { class: 'nm' }, h('span', { class: 'kick' }, fr ? 'ou, en sortie' : 'or, as a way out'), o.name, h('span', { class: 'canon' }, fr ? 'le défaut de la catégorie' : "the category's default")),
+          h('span', { class: 'pk' }, fr ? 'choisie' : 'picked'),
+          h('span', { class: 'sum' }, o.thesis, o.risk ? h('span', { class: 'risk' }, fr ? ` Le prix : ${o.risk}` : ` The cost: ${o.risk}`) : null))))
+    }
     return { el, onPick: picker(el) }
   }
 

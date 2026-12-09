@@ -154,13 +154,22 @@ component's root: write every state selector both ways, `.btn:is(:hover,[data-st
 | `kicker` | Optional: one short line above the name ("the roll", "challenger · competitive"). |
 | `facts` | Optional: up to twelve `{"label", "text"}` lines under the others (materials, risk, what was raised). |
 | `inspiration` | Optional: up to three `{"image", "label"}`, what the direction draws from, shown small and labelled, never as the build. |
-| `quiet` | Optional: `true` draws the card stepped back, without its first viewport (a declined challenger, the category's standard). Still pickable. |
+| `quiet` | Optional: `true` sets the card aside: a compact tile in a row under the cards in play (its first inspiration image, its name, its `kept` line), or, for the `canon` card, a quiet way out at the end. Still pickable. |
+| `kept` | Optional, on a quiet card: what it leaves to the others, in one line ("Colour reserved for what matters now"). |
+| `risk` | Optional, on the `canon` card: what taking the standard costs, in one line. |
+
+The page lays the decision out: the cards in play two by two, each with its first viewport,
+its thesis, its world, its palette as swatches and its motion in one sentence (the whole line,
+`allowed`, `type` and the `facts` fold behind Details), and a pick button; the quiet cards
+under them; the category's standard last. A viewport drawn from an html file may name it as
+`"file"`: `open`, `render` and `shot` read the file again each time, so the card never shows a
+copy older than the file.
 
 **Impeccable's hand.** `node room.mjs impeccable <payload.json> --out <sheet.json>` turns a
 payload written for Impeccable's decision page (`serve-question --schema`) into this sheet, in
 the payload's order: the roll first (or, in a hand dealt under a register, the first challenger
 with no verdict, labelled as the leader), the declined ones quiet at the end, the category
-standard last (id `canon`), each card's `html` first-viewport file drawn in full, its catalog
+standard last (id `canon`), each card's `html` first-viewport file drawn in full and read again on every post, a declined card's `kept` line on its tile, the standard's `risk` as its cost, each raise named by the card it came from, its catalog
 art as inspiration, its `motion` and `allowed` keys as their own lines. `--register safer|bolder`
 names the register the hand was dealt under. The sheet's retake offers the re-roll registers,
 and `wait` adds an `impeccable` field to the answer, Impeccable's ANSWER: `{"optionId", "html"}`

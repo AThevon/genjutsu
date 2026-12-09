@@ -21,8 +21,8 @@ const VERDICT_WORD = {
   fr: { wins: "l'emporte", competitive: 'au coude à coude', declined: 'écartée' },
 }
 const FACT = {
-  en: { materials: 'materials', viewport: 'first viewport', risk: 'risk', raise: 'raised by', case: 'the case', kept: 'kept from it', foldKept: 'kept from' },
-  fr: { materials: 'matières', viewport: 'premier écran', risk: 'risque', raise: 'relevée par', case: 'le dossier', kept: 'ce qui en reste', foldKept: 'gardé de' },
+  en: { materials: 'materials', viewport: 'first viewport', risk: 'risk', raise: 'taken from', case: 'the case', kept: 'kept from it', foldKept: 'kept from' },
+  fr: { materials: 'matières', viewport: 'premier écran', risk: 'risque', raise: 'apport de', case: 'le dossier', kept: 'ce qui en reste', foldKept: 'gardé de' },
 }
 const MAX_OPTIONS = 8
 
@@ -111,6 +111,12 @@ export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', ro
     folded.unshift(all.splice(k, 1)[0])
   }
 
+  // a raise names the card it came from by id ("challenger-glazier"): the user reads its name
+  const nameOf = id => {
+    const card = payload.options.find(x => x && x.id === id)
+    return card && card.label ? String(card.label) : String(id || '').replace(/^challenger-/, '')
+  }
+  const raisedBy = name => (L === 'fr' && /^[aeiouyhéèêàâîôû]/i.test(name) ? `apport d'${name}` : `${F.raise} ${name}`)
   const options = all.map((c, n) => {
     const oid = String(c.id || `card-${n + 1}`).replace(/[^\w.-]/g, '-').slice(0, 40)
     const kicker = c.kicker && !/^(the roll|impeccable.s pick)$/i.test(c.kicker) ? c.kicker
@@ -119,10 +125,12 @@ export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', ro
     const facts = []
     if (Array.isArray(c.materials) && c.materials.length) facts.push({ label: F.materials, text: c.materials.join(', ') })
     if (c.viewport) facts.push({ label: F.viewport, text: String(c.viewport) })
-    for (const r of c.raised || []) if (r && r.raise) facts.push({ label: `${F.raise} ${String(r.from || '').replace(/^challenger-/, '')}`.trim(), text: r.raise })
+    for (const r of c.raised || []) if (r && r.raise) facts.push({ label: raisedBy(nameOf(r.from)), text: r.raise })
     if (c.case) facts.push({ label: F.case, text: c.case })
-    if (c.kept) facts.push({ label: F.kept, text: c.kept })
-    if (c.risk) facts.push({ label: F.risk, text: c.risk })
+    // a card set aside shows what it leaves on its face; the way out shows its cost
+    const aside = c.verdict === 'declined' || c.kind === 'canon'
+    if (c.kept && !aside) facts.push({ label: F.kept, text: c.kept })
+    if (c.risk && c.kind !== 'canon') facts.push({ label: F.risk, text: c.risk })
     if (n === 0) for (const d of folded) if (d.kept) facts.push({ label: `${F.foldKept} ${d.label}`, text: d.kept })
     const o = {
       id: oid, name: String(c.label || oid), thesis: String(c.thesis || c.kept || c.case || c.label || oid),
@@ -133,7 +141,9 @@ export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', ro
       // the room labels the line itself: a leading "Allowed patterns:" would say it twice
       allowed: c.allowed ? String(c.allowed).replace(/^\s*allowed patterns\s*:\s*/i, '') : undefined,
       facts: facts.slice(0, 12),
-      quiet: c.verdict === 'declined' || c.kind === 'canon' || undefined,
+      quiet: aside || undefined,
+      kept: aside && c.kept ? String(c.kept) : undefined,
+      risk: c.kind === 'canon' && c.risk ? String(c.risk) : undefined,
     }
     // the card's face: its comp when it has landed, else its first-viewport file, else its schematic
     const comp = localFile(c.comp || c.sketch, roots)
@@ -142,14 +152,16 @@ export function sheetFromImpeccable(payload, { id = 'direction', lang = 'en', ro
     else if (htmlFile) {
       const v = htmlViewport(htmlFile)
       const [fw, fh] = String(c.htmlFrame || '1440x900').split('x').map(Number)
-      o.viewport = { html: v.html, css: v.css, width: fw || 1440, aspect: `${fw || 1440} / ${fh || 900}` }
+      // the file stays named: posting the sheet again reads it again, so the card never shows
+      // a first viewport older than the file on disk
+      o.viewport = { html: v.html, css: v.css, width: fw || 1440, aspect: `${fw || 1440} / ${fh || 900}`, file: htmlFile }
       if (v.fonts.length) o.fonts = v.fonts
     } else if (c.wireframe && typeof c.wireframe === 'object') {
       const v = wireframeViewport(c.wireframe)
       o.viewport = { html: v.html, css: v.css, width: 1440, aspect: '1440 / 900' }
     }
     const insp = []
-    if (c.hero) insp.push({ image: localFile(c.hero, roots) || c.hero, label: c.kind === 'challenger' ? (c.catalogId || c.label) : c.label })
+    if (c.hero) insp.push({ image: localFile(c.hero, roots) || c.hero, label: c.label ? String(c.label) : undefined })
     if (c.board && c.board !== c.hero) insp.push({ image: localFile(c.board, roots) || c.board, label: L === 'fr' ? 'planche' : 'board' })
     if (insp.length) o.inspiration = insp.filter(x => /^(https?:)/.test(x.image) || isAbsolute(x.image))
     for (const k of Object.keys(o)) if (o[k] === undefined || (Array.isArray(o[k]) && !o[k].length)) delete o[k]
