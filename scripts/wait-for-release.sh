@@ -4,9 +4,10 @@
 #
 # The site's well-known index (what `npx skills add https://genjutsu.athevon.dev -g`
 # reads) is built from the latest release: its tag from that redirect, its
-# digest from those bytes. Calling the site deploy hook before both hold would
-# rebuild the site on the previous release, so the workflow calls the hook only
-# when this returns 0. Bounded: it gives up after RELEASE_WAIT_ATTEMPTS looks.
+# digest from those bytes. A rebuild before both hold would publish the
+# previous release, so the release job ends only when this returns 0, and Homie's
+# deploy routine, which rebuilds the site on a new release, reads a served one.
+# Bounded: it gives up after RELEASE_WAIT_ATTEMPTS looks.
 #
 # Usage: scripts/wait-for-release.sh <owner/repo> <tag>
 # Env:   RELEASE_WAIT_ATTEMPTS (default 30), RELEASE_WAIT_SECONDS (default 10),
@@ -44,5 +45,5 @@ while [ "$n" -lt "$attempts" ]; do
   if [ "$n" -lt "$attempts" ]; then sleep "$pause"; fi
 done
 
-echo "wait-for-release: gave up after $attempts attempts; the site deploy hook was NOT called" >&2
+echo "wait-for-release: gave up after $attempts attempts; the release is NOT served yet" >&2
 exit 1

@@ -37,19 +37,8 @@ jobs:
       - name: Wait until GitHub serves this release
         # The site's well-known index (npx skills add https://genjutsu.athevon.dev -g)
         # takes its tag from releases/latest and its digest from this genjutsu.zip.
-        # Rebuilding before both are served would publish the previous release.
+        # The site is rebuilt by Homie's deploy routine, which watches for a new
+        # release: the job ends only once GitHub serves both, so the routine never
+        # builds against the previous one. genjutsu.zip is not byte-reproducible:
+        # re-run this workflow rather than uploading an asset by hand.
         run: ./scripts/wait-for-release.sh "$GITHUB_REPOSITORY" "$GITHUB_REF_NAME"
-
-      - name: Rebuild the site on this release
-        # genjutsu.zip is not byte-reproducible, so any re-upload changes its
-        # digest and the index must be rebuilt: re-run this workflow rather than
-        # uploading an asset by hand, and the hook is called again.
-        env:
-          SITE_DEPLOY_HOOK: ${{ secrets.SITE_DEPLOY_HOOK }}
-        run: |
-          if [ -z "${SITE_DEPLOY_HOOK:-}" ]; then
-            echo "::warning::SITE_DEPLOY_HOOK is not set: the site was not rebuilt and its index still names the previous release."
-            exit 0
-          fi
-          curl -fsS -X POST "$SITE_DEPLOY_HOOK" >/dev/null
-          echo "Site deploy hook called."
