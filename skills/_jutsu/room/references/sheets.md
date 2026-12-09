@@ -62,6 +62,13 @@ or your own `{"html": ..., "css": ...}` in place of the preset. Height is in pix
 Use your own HTML when the thesis is about a component the presets do not hold: the project's
 own markup, cut down to what moves.
 
+A stage is not a page: it is drawn in a shadow root, with no `html`, `body` or `:root` of its
+own. A rule written for them in the stage's `css` is moved onto the stage itself, so its
+background, color, face and custom properties apply (`body > x` still means the top elements of
+your markup), but the stage keeps its size: a `height`, `min-height`, `margin` or `padding` on
+`body` does nothing there. `background` on the stage object does the same as a background on
+`body`.
+
 A **track** is one movement:
 
 | Field | |
@@ -100,7 +107,9 @@ one axis the thesis left open (the easing, the order, the distance), never on ev
 The page plays them on one clock.
 
 Triggers play in this order on the master clock: enter, hover (in, a hold, out), press, loop,
-scroll, exit. A sheet about a hover holds only the hover's tracks and, when the hover lands on
+scroll, exit. A hover or a press lets go after a beat and plays back to rest: a change of state
+that should stay on screen (a stamp turning from "blocker" to "fixed") is an `enter` track with a
+`delay`, which holds its last frame until the next play. A sheet about a hover holds only the hover's tracks and, when the hover lands on
 content that entered, the entrance.
 
 ## identity

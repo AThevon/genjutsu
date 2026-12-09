@@ -17,8 +17,8 @@
   const ONION = 7
 
   const PRESET_CSS = `
-:host{all:initial}
-.stage-root{position:absolute;inset:0;display:grid;place-items:center;padding:22px;font:500 14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1d22}
+:host{all:initial;font:500 14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#1d1d22}
+.stage-root{position:absolute;inset:0;display:grid;place-items:center;padding:22px}
 .card{width:min(260px,80%);background:#fff;border:1px solid #d8dbe0;border-radius:12px;padding:14px;box-shadow:0 1px 2px rgba(20,20,30,.06)}
 .card .media{height:84px;border-radius:8px;background:repeating-linear-gradient(135deg,#e6e9ee 0 8px,#eef0f3 8px 16px);margin-bottom:12px}
 .card h3{font:600 16px/1.25 system-ui,sans-serif;margin:0 0 4px}
@@ -158,7 +158,8 @@
 
     function fill(v) {
       const st = v.st
-      const css = PRESET_CSS + (st.css ? cssClean(st.css) : '')
+      // the face and the color sit on the host, so a stage's "body" rule (rewritten to it) wins
+      const css = PRESET_CSS + (st.css ? window.RoomRules.hostCSS(cssClean(st.css), 'stage-root') : '')
       // presets are the room's own markup; anything else goes through the sanitizer
       v.main = R.fillShadow(v.root, `${css}\n.ghost{pointer-events:none;filter:grayscale(1)}`, st.html ? st.html : PRESETS[st.preset] || PRESETS.card, 'stage-root')
     }
@@ -609,9 +610,10 @@
     function setSpeed(sp) { S.speed = sp; speedSeg.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(SPEEDS[i] === sp))); slowB.setAttribute('aria-pressed', String(sp < 1)) }
     onionB.classList.add('tech'); reducedB.classList.add('tech'); speedSeg.classList.add('tech')
     const flipB = multi && tog(fr ? 'Alterner sur place' : 'Swap in place', 'f', () => S.flip, v => setFlip(v))
-    toolbar.append(...[playBtn, slowB, loopB, flipB, onionB, reducedB, speedSeg].filter(Boolean), h('span', { class: 'grow' }),
+    // the native append writes a false as text: the list is filtered first
+    toolbar.append(...[playBtn, slowB, loopB, flipB, onionB, reducedB, speedSeg, h('span', { class: 'grow' }),
       multi && h('span', { class: 'hintline simple-only' }, fr ? 'pointe une prise pour la revoir' : 'point at a take to see it again'),
-      h('span', { class: 'hintline tech' }, fr ? '← → une image à la pause' : '← → one frame when paused'))
+      h('span', { class: 'hintline tech' }, fr ? '← → une image à la pause' : '← → one frame when paused')].filter(Boolean))
 
     const flipBar = h('div', { class: 'flipbar', style: { display: 'none' } })
     function setFlip(on) {

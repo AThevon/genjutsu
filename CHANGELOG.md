@@ -2,6 +2,32 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## v4.4.1 - 2026-12-09
+
+Two things the room got wrong in a real paint run, fixed. An agent that posted the identity and
+then the motion sent the user to the motion first, with the identity behind it. And a motion
+stage that set its background and its face on `body`, as a mockup does, showed white and in the
+system face: the stage lives in a shadow root, where `body` matches nothing.
+
+### Fixed
+
+- **The room opens on the first sheet waiting for an answer**, in the order the agent posted
+  them, and on the first sheet when none waits. It opened on the newest. `room.mjs open` prints
+  the room's address without a sheet in it, so the link it gives leads there too. A sheet named in
+  the address still opens, and a sheet that lands while the user waits on a confirmed one still
+  comes in by itself.
+- **A stage's `html`, `body` and `:root` rules apply.** In a `motion` or `variants` stage they are
+  moved onto the stage, so its background, color, face and custom properties show; its size stays
+  the room's. `references/sheets.md` says so in the motion section.
+- A motion sheet's toolbar no longer shows a stray "false" at its right end.
+
+### Changed
+
+- `references/sheets.md` says that a hover or a press plays back to rest, and that a change of
+  state meant to stay on screen is an `enter` track with a `delay`.
+- The page's rules that need no browser (what a sheet asks for, where a fresh page opens, the
+  stage's CSS) live in `app/rules.js`, which `room.mjs --self-test` runs directly.
+
 ## v4.4.0 - 2026-12-08
 
 Impeccable's hand, in the room. bunshin lets Impeccable draw the direction: its roll, its
