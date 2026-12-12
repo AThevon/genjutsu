@@ -59,7 +59,7 @@ where it is the cheapest reliable check.
   layout family. The judge (Haiku by default) reads `app/page.tsx` and answers PASS or FAIL against
   a written rubric, three times; the majority decides. It costs a little per run (about 5 cents
   for the whole suite of 2026-12-09) and is the noisiest grader, so it is used only where nothing
-  free can do the job, and its agreement with a human is measured (below).
+  free can do the job, and its verdicts are checked against a stronger reference (below).
 
 Some graders are marked `with-only`: they only make sense when the plugin is loaded (was paint
 invoked, was the tells module requested and read). They are listed beside the scores as
@@ -112,9 +112,45 @@ What does run on every pull request costs nothing and needs no network:
 
 This catches a broken grader before anyone pays for a run with it.
 
-## The judge, against a human
+## The judge, checked against a panel
 
-<!-- judge-agreement: filled in from the blind human labels once they are in -->
+The judge's twelve verdicts on the landing pages of 2026-12-09 (both cases, both arms, three runs
+each) were compared with a reference: a panel of three larger models, run fresh and blind. The
+reference is not a human: a calibration against human labels is still to do.
+
+How the panel worked. The twelve pages were anonymised (Page 1 to Page 12) and shuffled. Each
+panelist saw only the rendered page, captured whole at 1440 pixels wide and cut into slices of
+1400 pixels, never the source, the arm or the judge's verdict. Each got the judge's PASS and FAIL
+criteria word for word and answered PASS or FAIL with a confidence. The three panelists were Claude Sonnet, Claude
+Opus, and Claude Opus again with the pages in reverse order. The panel's verdict is the majority.
+
+What this reference is worth. It looks at the page through another channel than the judge (the
+rendered image, where the judge reads `app/page.tsx`), and it uses larger models than the judge
+(Haiku). What it is not: the panel and the judge come from the same family of models, so their
+biases may be correlated, and twelve pages are a signal, not a proof.
+
+| | agreement | Cohen's kappa |
+|---|---|---|
+| judge against the panel's majority | 11/12 (91.7%) | 0.83 |
+| judge against Sonnet | 11/12 | 0.83 |
+| judge against Opus | 11/12 | 0.83 |
+| judge against Opus, reverse order | 12/12 | 1.00 |
+
+The panel was unanimous on 11 pages of 12. The one disagreement is a studio page with genjutsu
+(run 1): the judge failed it, the majority passed it, 2 to 1. The dissenting panelist (Opus,
+reverse order) read one layout throughout, a narrow left column and a wide right one, with a low
+confidence; Sonnet passed it, also with a low confidence, noting that every section shares the
+same offset, title on the left and content on the right. Its die-lines, built in blocks, were not
+read as a fake product by anyone. That is a borderline page, not a clear error of the judge.
+
+The judge shows no systematic error on these pages, so its rubric is unchanged. What the panel
+does confirm is the judge's harshest finding: all six SaaS pages fail, with genjutsu and without
+it, unanimously, with a high or medium confidence. Each of them draws a fake product interface: an
+invoice table with status chips and a currency selector, per-client "remind" toggles, "Mention
+added" badges, a segmented "Who is the client?" control. On one of them the panel also read the feature
+and pricing sections as the same label-left, content-right layout. That is a real gap
+in genjutsu on a SaaS landing, not a quirk of the judge. The fix belongs in the skill, not in the
+grader.
 
 ## Limits
 
@@ -129,8 +165,9 @@ This catches a broken grader before anyone pays for a run with it.
   published next to the table for that reason.
 - **One model, one host.** The runs use one Claude model on Claude Code. Other agents and models
   are supported but not measured here.
-- **A judge is a model.** Its verdicts are as good as its rubric and its reading; the agreement
-  section above says how far that goes on the pages it judged.
+- **A judge is a model, and so is its reference.** Its verdicts are as good as its rubric and its
+  reading. They were checked against larger models of the same family, on twelve pages; no human
+  has labelled them yet.
 - **The routing cases say little in the delta.** Without the plugin there is nothing to route, so
   most of their checks pass by construction; they are read on the arm with the plugin, by the
   release gate.

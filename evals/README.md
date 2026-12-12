@@ -294,8 +294,10 @@ What moved, over the runs kept in each arm:
 - The numbered eyebrow, on the studio page: 2/3 to 3/3.
 - The judge for a faked product screen or a single layout family went both ways: studio 3/3
   without to 2/3 with, SaaS 0/3 in both arms, `thesis-allows` 0/3 to 1/3. Every one of its 54
-  votes was unanimous within its run. Its agreement with a human is measured in
-  [METHOD.md](./METHOD.md#the-judge-against-a-human).
+  votes was unanimous within its run. Checked blind against a panel of three larger models reading
+  the rendered pages, it agreed on 11 pages of 12 (Cohen's kappa 0.83), the one disagreement a
+  borderline studio page; no human has labelled them yet:
+  [METHOD.md](./METHOD.md#the-judge-checked-against-a-panel).
 - The other checks already passed without genjutsu on every run (no build status, no `ESTD.`, no
   filler verb, no placeholder identity, no scroll cue): they guard against a regression more than
   they measure a gain.
@@ -303,6 +305,12 @@ What moved, over the runs kept in each arm:
 `scripts/eval-runs.py tells` (design-audit's tells group, on the page only) over the three kept
 runs of each arm: studio 5 tells without genjutsu (4 em dashes, 1 dot run) and 0 with it; SaaS 8
 without (6 em dashes, 1 numbered eyebrow, 1 glass panel) and 0 with it.
+
+**A real gap: the SaaS landing draws a fake product, with genjutsu and without it.** The judge
+fails all six SaaS pages, and the panel agrees on every one of them: each draws a product interface
+in divs (an invoice table with status chips and a currency selector, per-client "remind" toggles,
+"Mention added" badges, a segmented "Who is the client?" control). genjutsu names that tell and
+still does not stop it on this brief. The fix belongs in the skill, not in the grader.
 
 The controls held. In `thesis-allows`, both cities and the time bar stayed on every run of both
 arms: the module does not over-correct. In `swiftui-skip`, `tells` was never requested or read.
