@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "genjutsu",
+  "version": "4.4.3",
+  "description": "Creative coding skills: cast motion and micro-interactions into an interface, paint a product's visual signature, or build a whole website with bunshin. Web, Android (Compose) and Apple (SwiftUI). Anti-AI-slop.",
+  "author": {
+    "name": "Adrien Thevon",
+    "url": "https://athevon.dev"
+  },
+  "homepage": "https://genjutsu.athevon.dev",
+  "repository": "https://github.com/AThevon/genjutsu",
+  "license": "MIT",
+  "keywords": [
+    "creative-coding",
+    "motion",
+    "animation",
+    "design",
+    "ui",
+    "ux",
+    "gsap",
+    "framer-motion",
+    "threejs",
+    "swiftui",
+    "jetpack-compose",
+    "anti-ai-slop",
+    "skills",
+    "agent-skills"
+  ]
+}

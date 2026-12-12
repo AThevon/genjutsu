@@ -2,6 +2,30 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## v4.4.3 - 2026-12-10
+
+The room's directions sheet, the one bunshin fills with Impeccable's hand, was a wall: eight
+cards of the same weight in three columns, each with every field stacked, the declined
+challengers as large as the roll, catalog ids and raw "raised by" labels on show, and a first
+viewport that could be older than its file.
+
+### Fixed
+
+- **The decision is laid out.** The cards in play sit two by two (one column on a phone), each
+  with its first viewport large, its thesis, its world, its palette as swatches, its motion in
+  one sentence, and a pick button. The whole motion line, the allowed patterns, the materials,
+  the raises and the risk fold behind Details. The declined challengers become a compact row
+  under them (picture, name, what each leaves to the others), still pickable; the category's
+  standard closes the sheet as a dashed way out, with its cost.
+- **A first viewport is never older than its file.** `room.mjs impeccable` keeps the html file's
+  path in the sheet, and `open`, `render` and `shot` read it again on every post. The path stays
+  on the CLI side. `room.mjs --self-test` checks it.
+- **No more technical labels.** An inspiration is captioned with the card's name, not its
+  catalog id; a raise names the card it came from ("apport de Glazier's partition", "taken from
+  Glazier's partition"), not its id.
+- **Mobile, in a frame, is a whole phone screen** (390 by 844) stood in the same box, instead of
+  the page blown up to the card's width in a box three times taller.
+
 ## v4.4.2 - 2026-12-09
 
 The room has an icon in its tab. It showed the browser's grey globe, so a room among other tabs

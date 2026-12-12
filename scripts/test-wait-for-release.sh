@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tests scripts/wait-for-release.sh against a local stand-in for github.com.
 #
-# The release workflow calls the site deploy hook only once this script
-# returns 0, because the site's well-known index hashes the latest release's
-# genjutsu.zip at build time. Returning 0 too early rebuilds the site on the
+# The release job ends only once this script returns 0, because the site's
+# well-known index, rebuilt by Homie's deploy routine on a new release, hashes
+# the latest release's genjutsu.zip at build time. Returning 0 too early rebuilds the site on the
 # previous release; never returning keeps a job running for hours. So: it must
 # wait through a lagging redirect, refuse a tag that merely starts with the
 # right one, refuse a release whose asset is missing, and give up after exactly
@@ -110,7 +110,7 @@ run_wait 3
 check "a tag that only starts with the wanted one never counts" "1" "$?"
 check "gives up after exactly the attempts it was given" "3" "$(cat "$WORK/hits")"
 check "and says the hook was not called" "yes" \
-  "$(grep -q "deploy hook was NOT called" "$WORK/out" && echo yes || echo no)"
+  "$(grep -q "release is NOT served yet" "$WORK/out" && echo yes || echo no)"
 
 start_server noasset
 run_wait 2

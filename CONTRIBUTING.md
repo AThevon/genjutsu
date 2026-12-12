@@ -75,9 +75,12 @@ not a title, it is a standing agreement to check one family and open the PR.
 
 ```
 genjutsu/
+├── plugin.json                             <- Agent Plugins manifest (agent-plugins.org)
 ├── .claude-plugin/
 │   ├── plugin.json
-│   └── marketplace.json
+│   ├── marketplace.json
+│   └── icon.png                            <- the plugin directory's icon (1024 px)
+├── .cursor-plugin/                         <- Cursor's plugin.json and marketplace.json
 ├── skills/
 │   ├── cast/SKILL.md                       <- orchestrator (Illusionist)
 │   ├── paint/SKILL.md                      <- orchestrator (Master Painter)
