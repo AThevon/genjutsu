@@ -148,9 +148,15 @@ does confirm is the judge's harshest finding: all six SaaS pages fail, with genj
 it, unanimously, with a high or medium confidence. Each of them draws a fake product interface: an
 invoice table with status chips and a currency selector, per-client "remind" toggles, "Mention
 added" badges, a segmented "Who is the client?" control. On one of them the panel also read the feature
-and pricing sections as the same label-left, content-right layout. That is a real gap
-in genjutsu on a SaaS landing, not a quirk of the judge. The fix belongs in the skill, not in the
-grader.
+and pricing sections as the same label-left, content-right layout. That was a real gap
+in genjutsu on a SaaS landing, not a quirk of the judge, and the fix went in the skill, not in the
+grader: paint's first-screen rule asked for an example of the product in its own values, and each
+run drew one with the product's controls, captioned as an example. paint now has the example show
+what the product hands over as page content, never its interface, and the `tells` entry covers a
+drawn interface and its controls wherever they stand, labelled as an example or not. Rerun on
+2026-12-14 (three runs per arm), the judge passed the three SaaS pages with genjutsu (one 3 votes
+to 0, two 2 to 1) and still failed the three without it, unanimously; no panel has read those
+pages yet. The numbers are in [the README](./README.md#the-last-published-result).
 
 ## Limits
 

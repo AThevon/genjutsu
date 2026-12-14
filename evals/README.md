@@ -203,13 +203,22 @@ python3 -c "import json,sys; d=json.load(open(sys.argv[1])); [print(c['name'], a
 ## 5. When the gate fails
 
 A zero or negative delta means `tells` changes nothing measurable: the release does not announce
-it. Iterate on `skills/_jutsu/tells/`, never on the graders to make them pass, then rerun only the
-case concerned (`--case studio-landing`), and the full suite before publishing. A failing
+it. Iterate on `skills/_jutsu/tells/`, and on the pipeline rule that asked for the tell when there is
+one (the SaaS fake product came from paint's `First screen:`), never on the graders to make them
+pass, then rerun only the case concerned (`--case studio-landing`), and the full suite before publishing. A failing
 `thesis-allows` means the module over-corrects: the rule that the thesis is the only authority
 (an element the brief asks for, carried into the thesis by name, is allowed) is not reaching the
 model. A failing `bunshin-escalates` points at the `escalate` region of `skills/paint/SKILL.md`
 (and its twin in cast), a failing `bunshin-steps-down` at "Step down" in
 `skills/bunshin/SKILL.md`; there too, the fix goes in the skill, not in the graders.
+
+`--case` takes one glob and a second `--case` replaces the first, so to rerun two cases into one
+result, copy them into a folder of their own in the copy and point `--eval-dir` at it:
+
+```bash
+mkdir -p evals-rerun && cp -a evals/saas-landing evals/thesis-allows evals-rerun/
+claude plugin eval . --eval-dir evals-rerun --trust-plugin --ablation with-without --runs 3 --scaffold --allow-tools Bash Write Edit --keep-temp --max-cost-usd <budget> --threshold 0 --no-publish --json evals/results/run.json --output-dir evals/results/rerun
+```
 
 ## 6. Bonus: against taste-skill
 
@@ -314,11 +323,49 @@ What moved, over the runs kept in each arm:
 runs of each arm: studio 5 tells without genjutsu (4 em dashes, 1 dot run) and 0 with it; SaaS 8
 without (6 em dashes, 1 numbered eyebrow, 1 glass panel) and 0 with it.
 
-**A real gap: the SaaS landing draws a fake product, with genjutsu and without it.** The judge
-fails all six SaaS pages, and the panel agrees on every one of them: each draws a product interface
-in divs (an invoice table with status chips and a currency selector, per-client "remind" toggles,
-"Mention added" badges, a segmented "Who is the client?" control). genjutsu names that tell and
-still does not stop it on this brief. The fix belongs in the skill, not in the grader.
+**A real gap, fixed since: the SaaS landing drew a fake product, with genjutsu and without it.**
+The judge failed all six SaaS pages, and the panel agreed on every one of them: each drew a
+product interface in divs (an invoice table with status chips and a currency selector, per-client
+"remind" toggles, "Mention added" badges, a segmented "Who is the client?" control). With
+genjutsu, paint asked for it: its `First screen:` rule wants the one thing only this product could
+show, in its own values, made of "an example labelled as an example and named in
+`Allowed patterns:`". So each run drew an "Example invoice" with the product's controls, captioned
+"illustrative", and listed it as allowed, while the `tells` entry named only a hero "screenshot"
+of a dashboard, a terminal or a task list. The fix went in the skill, not in the grader (#PRNUM):
+in paint, an example now shows what the product hands over (the line it writes, the document it
+sends) as page content, never its interface, which comes only from a screenshot, a recording or a
+component the project provides; the `tells` entry `Fake product drawn in divs` now covers the
+interface in any section and its parts at work (filled fields, toggles, selectors, status chips),
+labelled "example" or not; and the module's rule lets a thesis allow a drawn product only when the
+brief or the user asked for one.
+
+The two cases concerned, rerun on 2026-12-14 on `739567f` (v4.4.3 and the fix), `--runs 3` per
+arm, `-j 3`, Claude Code 2.1.346, the agent on Claude Opus 5.5 and the judge on the default
+(Haiku), from a copy outside `$HOME` on Linux. They cost $15.85 for 12 runs under a $40 ceiling,
+set from a $1.74 with-arm smoke run of `saas-landing` (12 runs at that cost, about $21, with
+nearly twice that as margin); nothing hit a turn cap, a timeout or the ceiling, and no run was
+left out. A first launch, stopped after three `thesis-allows` runs because a second `--case`
+replaces the first (see section 5), cost $1.26 more.
+
+| Case | with | without | delta | kept with | kept without | with-only indicators |
+|---|---|---|---|---|---|---|
+| `saas-landing` | 1.00 | 0.80 | +0.20 | 3/3 | 3/3 | paint-fired 3/3, tells-requested 2/3, tells-reported-loaded 3/3, tells-read-sentinel 3/3 |
+| `thesis-allows` | 1.00 | 0.91 | +0.09 | 3/3 | 3/3 | paint-fired 3/3, tells-requested 3/3, tells-reported-loaded 3/3, tells-read-sentinel 3/3 |
+
+- The judge on the SaaS page: 3/3 with genjutsu (against 0/3 on 2026-12-09), still 0/3 without
+  it, every vote of those three FAIL. With genjutsu it passed one page 3 votes to 0 and two pages
+  2 to 1. No page of that arm draws a control: two set the lines Ledgerline writes (the rate of
+  the invoice date, the reverse-charge mention, the reminder date) as text beside what the
+  translator does today, the third sets the foot of an example invoice as a typeset document, with
+  the reminder email under it. The dissenting votes fell on that third page and on one of the
+  other two; no panel has read these pages.
+- The U+2014 (em dash): SaaS 0/3 without to 3/3 with, `thesis-allows` 1/3 to 3/3.
+- The over-correction control held: `keeps-both-cities` and `keeps-time-bar` 3/3 in both arms.
+  The judge passed `thesis-allows` 3/3 with genjutsu and 2/3 without.
+- `eval-runs.py delta` passes both lines these cases hold in the release gate (`saas-landing`
+  delta +0.20, `thesis-allows` both keeps 3/3) and exits 1 only because the four cases not rerun
+  are missing from this result. The table above is still the 2026-12-09 suite, and so are the
+  captures below; the full suite runs again before the next release.
 
 The controls held. In `thesis-allows`, both cities and the time bar stayed on every run of both
 arms: the module does not over-correct. In `swiftui-skip`, `tells` was never requested or read.
