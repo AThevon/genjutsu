@@ -9,9 +9,8 @@ metadata:
 
 A tell is a default the thesis never asked for.
 
-That sentence is the module. The rest explains how to recognise one, how to write one down, and
-what to do with it once found. Nothing here names a replacement: a replacement would only be
-the next default, and genjutsu does not ship a look. But a tell taken out leaves a place, and an
+That sentence is the module. Nothing here names a replacement: a replacement would only be the
+next default, and genjutsu does not ship a look. But a tell taken out leaves a place, and an
 empty place is a default too: the thesis says what stands there, or that nothing does and why.
 
 ## The rule: the thesis is the only authority
@@ -21,13 +20,14 @@ A pattern is a tell when the validated thesis does not name it. Nothing else dec
 - **Named means named.** The thesis has to name the pattern itself: "the header shows the Paris
   and Tokyo clocks, because the studio works across both". A mood word unlocks nothing.
   "Editorial", "agency", "premium" or "bold" do not name a numbered eyebrow or a display serif,
-  and most tells are precisely the clichés those words summon. In practice the pattern is named
-  in the thesis's `Allowed patterns:` line, which cast and paint write under the thesis before the
-  user validates it.
+  and most tells are precisely the clichés those words summon. The pattern is named in the
+  `Allowed patterns:` line cast and paint write under the thesis, before the user validates it.
 - **An explicit request goes through the thesis.** When the brief asks for something specific (a
   weather strip, a version badge, a live counter), write it into the thesis by name before you
   build it. The thesis is what allows it, not the brief. A request that never reached the thesis
-  still reads as a tell at audit time, because afterwards nobody can tell the two apart.
+  reads as a tell at audit: afterwards nobody can tell the two apart.
+- **A drawn product needs that request.** The thesis allows a fake product in divs only when the
+  brief or the user asked for one. An example label allows nothing.
 - **An unvalidated thesis allows nothing.** When no human could validate the thesis, every tell
   counts, and the report says why.
 
@@ -128,8 +128,8 @@ content file, is invisible to it. A clean text check means the markup is clean, 
 
 What stays a manual read, because no pattern can judge it:
 
-- a fake product drawn in divs: a dashboard, a terminal or a task list built from styled boxes
-  and passed off as the product;
+- a fake product drawn in divs: its interface or its controls built from styled boxes, labelled
+  as an example or not;
 - one layout family repeated from section to section;
 - a headline on one side with a small paragraph floating in the opposite corner;
 - the copy register drifting between sections;
