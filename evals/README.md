@@ -331,7 +331,7 @@ genjutsu, paint asked for it: its `First screen:` rule wants the one thing only 
 show, in its own values, made of "an example labelled as an example and named in
 `Allowed patterns:`". So each run drew an "Example invoice" with the product's controls, captioned
 "illustrative", and listed it as allowed, while the `tells` entry named only a hero "screenshot"
-of a dashboard, a terminal or a task list. The fix went in the skill, not in the grader (#PRNUM):
+of a dashboard, a terminal or a task list. The fix went in the skill, not in the grader (#56):
 in paint, an example now shows what the product hands over (the line it writes, the document it
 sends) as page content, never its interface, which comes only from a screenshot, a recording or a
 component the project provides; the `tells` entry `Fake product drawn in divs` now covers the
