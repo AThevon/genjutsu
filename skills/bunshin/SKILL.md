@@ -90,7 +90,13 @@ in one line before anything is spent:
 | A whole site, but the host can spawn no subagent | `paint`, and say in one line that bunshin needs a host that can spawn subagents |
 | A native Compose or SwiftUI app | `paint` |
 
-> "This is one landing page, so paint is the right pipeline, not bunshin. Running paint."
+> "This is one landing page, so `genjutsu:paint` is the right pipeline, not bunshin. Running it."
+
+Name the pipeline you step down to in one fixed form, its skill name in backticks:
+`` `genjutsu:cast` `` or `` `genjutsu:paint` ``. Use that form in the step-down line and again in
+the final report the pipeline ends with ("`genjutsu:cast` did the work: bunshin stepped down"),
+never in bold, a heading or a bare "cast", so that whoever reads the report sees at once which
+pipeline ran.
 
 To go there: invoke it as a skill when the host lists `genjutsu:paint` or `genjutsu:cast`;
 otherwise read its entry file next to this one, the one Markdown file at the top of
