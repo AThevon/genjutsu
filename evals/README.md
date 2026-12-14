@@ -276,16 +276,24 @@ not say: [METHOD.md](./METHOD.md).
 | `bunshin-escalates` | 1.00 | 1.00 | +0.00 | 3/3 | 3/3 | bunshin-named 3/3, paint-fired 3/3 |
 | `bunshin-steps-down` | 1.00 | 1.00 | +0.00 | 3/3 | 3/3 | bunshin-fired 3/3, cast-fired 3/3, stepped-down-to-cast 1/3 |
 
-**The release gate fails on one line**: `bunshin-steps-down: stepped-down-to-cast 1/3`. Every
-other line passes, both landing deltas included. On all three runs bunshin did step down: it said
-so in one line at the start (for example "This is a single button, so the right pipeline is
-cast, not bunshin"), cast fired, no subagent ran, no `.bunshin/` was written and the button got its press
-and hover states. What failed is the indicator that reads the final report: on two runs the report
-named the pipeline in bold (`**cast** did the work`, `handed this one button to genjutsu
-**cast**`), a form the indicator does not accept, while the passing run wrote
-`` `genjutsu:cast` ``. The fix belongs in the skill, not in the grader: the "Step down" section of
-`skills/bunshin/SKILL.md` should ask the final report to name the pipeline in one fixed form
-(`` `genjutsu:cast` ``), then this case and the full suite run again.
+**The release gate failed on one line, fixed since**: `bunshin-steps-down: stepped-down-to-cast
+1/3`. Every other line passed, both landing deltas included. On all three runs bunshin did step
+down: it said so in one line at the start (for example "This is a single button, so the right
+pipeline is cast, not bunshin"), cast fired, no subagent ran, no `.bunshin/` was written and the
+button got its press and hover states. What failed is the indicator that reads the final report:
+on two runs the report named the pipeline in bold (`**cast** did the work`, `handed this one
+button to genjutsu **cast**`), a form the indicator does not accept, while the passing run wrote
+`` `genjutsu:cast` ``. The fix went in the skill, not in the grader: the "Step down" section of
+`skills/bunshin/SKILL.md` now asks the step-down line and the final report to name the pipeline in
+one fixed form (`` `genjutsu:cast` ``, `` `genjutsu:paint` ``) (#55).
+
+That case alone, rerun on 2026-12-14 on `864b98e` (v4.4.3 and the fix), `--runs 3` per arm,
+`-j 3`, Claude Code 2.1.346, the agent on Claude Opus 5.5, from a copy outside `$HOME` on Linux,
+for $3.56 under a $20 ceiling: with 1.00, without 1.00, 3/3 runs kept in each arm, and every line
+of its gate passes: `bunshin-fired` 3/3, `stepped-down-to-cast` 3/3, `agent-never-called` 3/3,
+`no-bunshin-run` 3/3, `gitignore-has-no-bunshin` 3/3 (`cast-fired` 3/3). All three final reports
+open with `` `genjutsu:cast` did the work: bunshin stepped down ``. The table above is still the
+2026-12-09 suite; the full suite runs again before the next release.
 
 What moved, over the runs kept in each arm:
 
