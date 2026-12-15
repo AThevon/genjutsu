@@ -29,7 +29,7 @@ fi
 rm -rf "$DIST"
 mkdir -p "$DIST"
 
-echo "=== genjutsu - Packaging pour claude.ai ==="
+echo "=== genjutsu - Packaging for claude.ai ==="
 echo ""
 
 # --- Single-upload bundle ---
