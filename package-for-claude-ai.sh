@@ -72,7 +72,7 @@ rm -rf "$BUNDLE_SRC"
 echo "  + genjutsu.zip (single-upload bundle: 1 router SKILL.md + cast/paint/bunshin/_jutsu as GUIDE.md)"
 
 echo ""
-echo "=== Résumé ==="
+echo "=== Summary ==="
 echo ""
 ls -lh "$DIST"/*.zip | awk '{print "  " $NF " (" $5 ")"}'
 echo ""
