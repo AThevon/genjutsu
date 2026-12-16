@@ -2,6 +2,29 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## v4.4.4 - 2026-12-16
+
+Two things the evals showed. A SaaS landing made with paint still drew the product: an invoice
+table, toggles, status chips, captioned "example" as if that made them real. And a run where
+bunshin stepped down did not always say which pipeline did the work.
+
+### Fixed
+
+- **A page no longer draws a fake interface.** A model that never saw the product draws its
+  category. `paint` now shows what the product hands over (the line it writes, the result it
+  returns, the document it sends) as page content, and its interface only from a screenshot, a
+  recording or a component the project provides. A label does not change that: only the brief or
+  the user can ask for a drawn one. The audit reads every section for it, and `tells` covers the
+  parts as well as the whole: filled fields, toggles, selectors, status chips.
+- **bunshin names the pipeline it steps down to in one form**, `genjutsu:cast` or
+  `genjutsu:paint`, when it steps down and again in the final report.
+
+### Docs
+
+- The eval suite, rerun in full on v4.4.2, has its method written down in `evals/METHOD.md`, with
+  the judge compared with a panel. The two cases behind the fixes above were rerun alone, on
+  2026-12-14; the full suite was not run again for this version.
+
 ## v4.4.3 - 2026-12-10
 
 The room's directions sheet, the one bunshin fills with Impeccable's hand, was a wall: eight
