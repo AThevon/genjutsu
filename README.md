@@ -92,7 +92,7 @@ It sends nothing itself, installs nothing on its own, and its room listens on 12
 - **On your machine.** The skills ask your agent to read and edit your project and to run local commands: your own build and dev server, `python3` for the audit (`design-audit/scripts/audit.py`) and the design dataset search (`ui-ux-pro-max/scripts/search.py`, which reads CSV files shipped with the plugin), `node` for the room (`room/scripts/room.mjs`) and, in `bunshin`, for the screenshots (`orchestration/scripts/shoot.mjs`, which drives your installed Chrome or Chromium headless against your build folder). None of these scripts installs anything; when a change needs a library (GSAP, Motion, Three.js), your agent adds it with your package manager, as one more edit to review.
 - **The room** listens on 127.0.0.1 only, on a port the system picks, behind a token in its URL, and opens in your browser. Set `GENJUTSU_ROOM_HOST` to bind another address, for example over SSH.
 - **What leaves your machine.** Nothing is sent by genjutsu itself. The room page loads the Google Fonts a proposal names from fonts.googleapis.com, and shows images from the addresses a sheet gives. `cast`, `paint` and `bunshin` let your agent search the web for current library documentation, and `bunshin` reads the pages and profiles you point it at. `bunshin` offers once to install [Impeccable](https://impeccable.style) with `npx impeccable install`, and only runs it if you say yes.
-- **Feedback.** A finished run prints a link to a prefilled GitHub issue. It is never opened or filed for you, and it carries nothing from your project.
+- **Feedback.** A finished run prints a link to a prefilled GitHub discussion. It is never opened or posted for you, and it carries nothing from your project.
 
 </details>
 
@@ -104,7 +104,7 @@ The evals compare runs with and without genjutsu on a few briefs, three runs eac
 
 ## Feedback
 
-Every finished run ends with a link: [how did it come out?](https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml) A run that came out wrong helps as much as one that came out well.
+Every finished run ends with a link: [how did it come out?](https://github.com/AThevon/genjutsu/discussions/new?category=run-reports) A run that came out wrong helps as much as one that came out well.
 Questions and ideas go to [Discussions](https://github.com/AThevon/genjutsu/discussions); to contribute, start with [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 ## Credits and license

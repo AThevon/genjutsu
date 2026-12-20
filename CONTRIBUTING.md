@@ -44,7 +44,7 @@ with an honest "I could not verify this" is useful. A confident wrong correction
 ## What to send
 
 **How a run came out.** The lowest bar there is: the
-[output form](https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml) asks which
+[Run reports form](https://github.com/AThevon/genjutsu/discussions/new?category=run-reports), a discussion, asks which
 skill and how it came out, and everything else is optional. A finished run ends its report with
 a link to it. Output that came out plain or wrong is as useful as output that came out well.
 

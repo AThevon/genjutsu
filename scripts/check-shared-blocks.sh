@@ -14,7 +14,7 @@
 # thesis is a contract file its clones and reviewers hold, and that text does not
 # fit it.
 #
-# The link in the feedback region is also checked against the issue form it
+# The link in the feedback region is also checked against the discussion form it
 # names: the file exists, and every field the link fills is a text field in it.
 set -euo pipefail
 
@@ -137,15 +137,15 @@ else
   status=1
 fi
 
-# The feedback region prints a link that names an issue form by file and fills
-# its fields by id. Three identical copies of a link to a renamed form, or to a
+# The feedback region prints a link that names a discussion category, whose form
+# is .github/DISCUSSION_TEMPLATE/<category>.yml, and fills its fields by id. Three identical copies of a link to a renamed form, or to a
 # renamed field, pass every comparison above and send every report to a blank
 # page. GitHub fills inputs and textareas from the URL and no other field type,
 # so a parameter that names a dropdown is a failure too.
-FORMS="$ROOT/.github/ISSUE_TEMPLATE"
-link="$(extract "$CAST" feedback | grep -o 'https://github\.com/[^ `]*/issues/new?[^ `]*' | head -n 1 || true)"
+FORMS="$ROOT/.github/DISCUSSION_TEMPLATE"
+link="$(extract "$CAST" feedback | grep -o 'https://github\.com/[^ `]*/discussions/new?[^ `]*' | head -n 1 || true)"
 if [ -z "$link" ]; then
-  echo "FAIL [feedback-link]: no issues/new link in the feedback region of cast"
+  echo "FAIL [feedback-link]: no discussions/new link in the feedback region of cast"
   status=1
 else
   link_status=0
@@ -154,16 +154,16 @@ else
   IFS='&' read -r -a pairs <<< "${link#*\?}"
   for pair in "${pairs[@]}"; do
     case "${pair%%=*}" in
-      template) form="${pair#*=}" ;;
+      category) form="${pair#*=}.yml" ;;
       title) ;;
       *) params="$params ${pair%%=*}" ;;
     esac
   done
   if [ -z "$form" ]; then
-    echo "FAIL [feedback-link]: the link carries no template= parameter"
+    echo "FAIL [feedback-link]: the link carries no category= parameter"
     link_status=1
   elif [ ! -f "$FORMS/$form" ]; then
-    echo "FAIL [feedback-link]: the link names template=$form, and .github/ISSUE_TEMPLATE/$form does not exist"
+    echo "FAIL [feedback-link]: the link names category=${form%.yml}, and .github/DISCUSSION_TEMPLATE/$form does not exist"
     link_status=1
   else
     ids="$(awk '
