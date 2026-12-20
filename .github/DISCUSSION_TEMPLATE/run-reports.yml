@@ -1,5 +1,3 @@
-title: "[output] "
-labels: ["output"]
 body:
   - type: markdown
     attributes:
@@ -42,7 +40,7 @@ body:
     attributes:
       label: genjutsu version
       description: The version field in .claude-plugin/plugin.json, or the release you installed. Leave it empty if you do not know.
-      placeholder: "4.4.5"
+      placeholder: "4.4.6"
 
   - type: input
     id: host
