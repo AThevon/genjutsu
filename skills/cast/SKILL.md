@@ -823,13 +823,15 @@ filled in:
 
 ```
 How did it come out? One minute, and plain or wrong counts as much as good:
-https://github.com/AThevon/genjutsu/discussions/new?category=run-reports&title=%5Boutput%5D+<skill>&version=<version>&host=<host>&model=<model>
+https://github.com/AThevon/genjutsu/discussions/new?category=run-reports&title=<skill>+on+<host>%2C+<model>&version=<version>&host=<host>&model=<model>
 ```
 
 `<skill>` is cast, paint or bunshin. `<version>` is the number in the `modules from` path when it
 holds one (`genjutsu/<version>/skills/_jutsu`), else the `version` of
 `<modules>/../../.claude-plugin/plugin.json` when that file exists, `<host>` where this ran (`Claude+Code+plugin`,
-`npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. In a value,
+`npx+skills`, `claude.ai`, `Cowork`, or the agent's name), `<model>` your model id. The title repeats the two, so the list of reports reads "cast on
+Codex, gpt-5.5": when one is unknown, leave its part of the title out with it
+(`<skill>+on+<host>`, or `<skill>` alone). In a value,
 write a space as `+` and percent-encode every other character that is not a letter, a digit,
 `.`, `-` or `_`. Drop a parameter you do not know, never guess it. Nothing else goes in the URL:
 no request, project name, path or content.

@@ -2,6 +2,17 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## v4.4.6 - 2026-12-20
+
+### Changed
+
+- **A run report's title says where it ran.** The prefilled title is now the skill, the host and
+  the model ("cast on Codex, gpt-5.5") instead of "[output] cast", so the list of reports can be
+  told apart at a glance. A part the run does not know is left out of the title, as it is left
+  out of the fields.
+- The Run reports form drops the "[output]" title prefix and the "output" label: the category
+  already says what a report is.
+
 ## v4.4.5 - 2026-12-20
 
 A run's feedback is a report, not a task: it now lands in the repository's Discussions instead of
