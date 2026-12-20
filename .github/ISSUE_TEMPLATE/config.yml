@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: How did it come out?
+    url: https://github.com/AThevon/genjutsu/discussions/new?category=run-reports
+    about: One minute, two answers, in Run reports. Plain or wrong counts as much as good.
   - name: Question about using genjutsu
     url: https://github.com/AThevon/genjutsu/discussions/categories/q-a
     about: How to phrase a request, which pipeline to use, what to expect. Not an issue.

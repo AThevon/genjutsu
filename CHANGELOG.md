@@ -2,6 +2,26 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## v4.4.5 - 2026-12-20
+
+A run's feedback is a report, not a task: it now lands in the repository's Discussions instead of
+its issues, where it waited for a close it never needed.
+
+### Changed
+
+- **The feedback link at the end of a run opens a Run reports discussion.** Same two questions,
+  same optional fields, still filled in from the run (the skill in the title, the version, the
+  host and the model), still never posted for you. The output issue form is retired; the issue
+  chooser points to Run reports, and issues stay for bugs and wrong claims.
+- `check-shared-blocks.sh` checks the link against the discussion form it names
+  (`.github/DISCUSSION_TEMPLATE/<category>.yml`).
+
+### Docs
+
+- The README is shorter: what genjutsu does, install, the three skills, one example (Chef
+  Ovatio, with the same brief built by Claude Code alone on the site), the room, privacy in two
+  lines. The logo is the 幻 of the room and the site.
+
 ## v4.4.4 - 2026-12-16
 
 Two things the evals showed. A SaaS landing made with paint still drew the product: an invoice

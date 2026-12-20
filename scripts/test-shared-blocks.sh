@@ -20,8 +20,8 @@ copy() {
   cp "$ROOT/skills/paint/SKILL.md" "$d/skills/paint/SKILL.md"
   cp "$ROOT/skills/bunshin/SKILL.md" "$d/skills/bunshin/SKILL.md"
   cp "$ROOT/packaging/genjutsu-router.md" "$d/packaging/genjutsu-router.md"
-  mkdir -p "$d/.github/ISSUE_TEMPLATE"
-  cp "$ROOT"/.github/ISSUE_TEMPLATE/*.yml "$d/.github/ISSUE_TEMPLATE/"
+  mkdir -p "$d/.github/DISCUSSION_TEMPLATE"
+  cp "$ROOT"/.github/DISCUSSION_TEMPLATE/*.yml "$d/.github/DISCUSSION_TEMPLATE/"
 }
 
 # mutate <file> <python expression over t> [<file read as s>]: rewrite a file in
@@ -113,13 +113,13 @@ expect "the thesis-modules region edited in paint only fails" 1 thesis-modules-d
 # and field ids, so one copy left on an old link sends reports nowhere.
 copy feedback-drift
 mutate "$WORK/feedback-drift/skills/paint/SKILL.md" \
-  't.replace("template=1-output.yml", "template=output.yml", 1)'
+  't.replace("category=run-reports", "category=output", 1)'
 expect "the feedback region edited in paint only fails" 1 feedback-drift \
   "FAIL [feedback]: shared block drifted between cast and paint"
 
 copy feedback-bunshin-drift
 mutate "$WORK/feedback-bunshin-drift/skills/bunshin/SKILL.md" \
-  't.replace("never open it, never file the issue", "open it when the user is away", 1)'
+  't.replace("never open it, never post the discussion", "open it when the user is away", 1)'
 expect "the feedback region edited in bunshin only fails" 1 feedback-bunshin-drift \
   "FAIL [feedback]: shared block drifted between cast and bunshin"
 
@@ -132,13 +132,13 @@ expect "the feedback region removed from bunshin fails" 1 feedback-missing \
 # The three copies can also be stale together: identical, and pointing at a form
 # or a field that no longer exists. The link is checked against the form itself.
 copy feedback-form-renamed
-mv "$WORK/feedback-form-renamed/.github/ISSUE_TEMPLATE/1-output.yml" \
-  "$WORK/feedback-form-renamed/.github/ISSUE_TEMPLATE/1-feedback.yml"
+mv "$WORK/feedback-form-renamed/.github/DISCUSSION_TEMPLATE/run-reports.yml" \
+  "$WORK/feedback-form-renamed/.github/DISCUSSION_TEMPLATE/reports.yml"
 expect "the output form renamed under the link fails" 1 feedback-form-renamed \
-  "FAIL [feedback-link]: the link names template=1-output.yml"
+  "FAIL [feedback-link]: the link names category=run-reports"
 
 copy feedback-id-renamed
-mutate "$WORK/feedback-id-renamed/.github/ISSUE_TEMPLATE/1-output.yml" \
+mutate "$WORK/feedback-id-renamed/.github/DISCUSSION_TEMPLATE/run-reports.yml" \
   't.replace("    id: host\n", "    id: where\n", 1)'
 expect "a field id renamed under the link fails" 1 feedback-id-renamed \
   'FAIL [feedback-link]: the link fills "host"'
@@ -155,10 +155,10 @@ expect "a link that fills a dropdown fails" 1 feedback-dropdown \
 copy feedback-no-link
 for f in cast paint bunshin; do
   mutate "$WORK/feedback-no-link/skills/$f/SKILL.md" \
-    't.replace("https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml", "https://github.com/AThevon/genjutsu/issues", 1)'
+    't.replace("https://github.com/AThevon/genjutsu/discussions/new?category=run-reports", "https://github.com/AThevon/genjutsu/discussions", 1)'
 done
 expect "a feedback region without the form link fails" 1 feedback-no-link \
-  "FAIL [feedback-link]: no issues/new link"
+  "FAIL [feedback-link]: no discussions/new link"
 
 # bunshin carries seven of the regions, compared with cast's, and never escalate
 # or thesis-modules.

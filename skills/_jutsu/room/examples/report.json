@@ -20,5 +20,5 @@
       "The card component is the one in src/components, also used on /enterprise; both pages get the change."
     ] }
   ],
-  "links": [{ "label": "How did it come out? (one minute)", "url": "https://github.com/AThevon/genjutsu/issues/new?template=1-output.yml" }]
+  "links": [{ "label": "How did it come out? (one minute)", "url": "https://github.com/AThevon/genjutsu/discussions/new?category=run-reports" }]
 }
