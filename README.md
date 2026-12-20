@@ -1,4 +1,4 @@
-<p align="center"><img src="./assets/logo.png" alt="genjutsu logo" width="160" /></p>
+<p align="center"><img src="./assets/logo.png" alt="genjutsu logo: the character 幻, illusion" width="160" /></p>
 
 <h1 align="center">genjutsu</h1>
 
