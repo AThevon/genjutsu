@@ -135,6 +135,14 @@ jobs:
         # ubuntu-latest ships Google Chrome.
         run: node skills/_jutsu/orchestration/scripts/shoot.mjs --self-test
 
+      - name: The seals are self-contained and listed
+        run: node scripts/check-seals.mjs
+
+      - name: kai finds planted faults, and nothing on a sound page
+        # A page with eleven faults and the same page without them, both opened
+        # in headless Chrome: a missed fault and a false alarm both fail.
+        run: node skills/kai/scripts/kai.mjs --self-test
+
       - name: The room keeps its protocol, and every example sheet draws
         # The room is the page the user answers on: a regression there is a gate
         # nobody can pass. The self-test runs a real room (token, Host check, the

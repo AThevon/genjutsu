@@ -347,6 +347,32 @@ built from scratch is more than a Full cast, and the proposal right after SCAN o
 
 ### 4. THESIS - One sentence before coding
 
+**Medium and full scope: draw the idea, do not pick it.** A model asked to choose among its own
+ideas nearly always keeps the first one, and the first one is what every other run would build. Skip
+the draw when the request already names the motion it wants, and on light scope.
+
+1. Write eight candidates, one line each: what changes, into what, and the fact about this product
+   it comes from. No technique yet. They act on different things (a picture, a word, a number, the
+   page's own structure, a passage between two states, what follows the hand), and at most one is a
+   reveal on scroll.
+2. Strike the most expected one: the idea another agent would have given to this same brief. Say it
+   in the list, struck, so that the user sees what was left aside.
+3. Keep the three strongest of the rest, each acting on a different thing. Strong means both: a
+   visitor would tell someone about it in one sentence, and that sentence would be false on a
+   competitor's page. An idea that hides what the visitor came for, or that the stack cannot do, is
+   out. When three do not stand, write more instead of lowering the bar.
+4. Let the shell draw among the three, once:
+
+   ```bash
+   echo "drawn: $(( $(od -An -N2 -tu2 /dev/urandom) % 3 + 1 ))"
+   ```
+
+5. The drawn candidate is the thesis. Do not draw again because another one looks safer or better to
+   you: that is the choice this step removes. Draw again only on a fact (it cannot carry the
+   content, it breaks an accessibility rule), and say which.
+6. Under the thesis, name the two others in a few words each: the user can take one, or say
+   `reroll` for new ones.
+
 Formulate a sentence that captures the interaction intent: **what changes, into what, and why this
 product**, then the technique. The technique comes last because it is the answer, not the idea. The
 examples show the shape of a thesis. They are not a menu: never reuse one.
@@ -613,6 +639,7 @@ query.
 | Pure CSS / Tailwind / no lib | `load_skill css-native` |
 | three / @react-three | `load_skill threejs-r3f` |
 | Canvas / generative | `load_skill canvas-generative` |
+| Web stack, and the request names a seal ("use the droplet seal"), or the thesis, once written, needs a mechanism of the kind seals hold: tear, fold, divide, unroll a number, make room in a text, ring, swing, rub | `load_skill seals`, then the file of that seal, for example `load_ref seals web/droplet.js` |
 | Web stack, and the thesis needs a shader (see "Web shader trigger" below), with or without a 3D library | `load_skill webgl-surface`, then `load_ref webgl-surface references/surface.md` |
 | Android Compose | `load_skill compose-motion` (always) + `load_skill compose-graphics` (if scope=full or thesis is advanced - see below) |
 | Compose Multiplatform | `load_skill compose-motion` + `load_skill compose-multiplatform` (always); `load_skill swiftui-motion` if iOS target detected and SwiftUI interop demanded; `load_skill compose-graphics` if advanced |

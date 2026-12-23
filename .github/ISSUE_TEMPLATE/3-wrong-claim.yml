@@ -27,7 +27,7 @@ body:
     attributes:
       label: Family
       options:
-        - Web (gsap, motion, css-native, threejs-r3f, canvas-generative, webgl-surface)
+        - Web (gsap, motion, css-native, threejs-r3f, canvas-generative, webgl-surface, seals)
         - Android (compose-motion, compose-graphics, compose-multiplatform)
         - Apple (swiftui-motion, swiftui-graphics)
         - Foundations (motion, mobile, desktop, design-audit)

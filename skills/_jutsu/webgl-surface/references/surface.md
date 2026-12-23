@@ -30,6 +30,14 @@ function surface(img, frag, { bleed = 0, maxDpr = 1.75 } = {}) {
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s));
     return s;
   };
+  // WebKit can refuse a picture it has decoded but not painted yet: copy it through a 2D canvas then.
+  function upload(source) {
+    const put = (x) => { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, x); return gl.isContextLost() || gl.getError() === gl.NO_ERROR; };
+    if (put(source)) return;
+    const c = Object.assign(document.createElement('canvas'), { width: source.naturalWidth, height: source.naturalHeight });
+    c.getContext('2d').drawImage(source, 0, 0);
+    if (!put(c)) throw new Error('the picture could not be uploaded'); // the caller keeps the plain picture
+  }
   function build() {
     prog = gl.createProgram();
     gl.attachShader(prog, compile(gl.VERTEX_SHADER, VERT));
@@ -43,7 +51,7 @@ function surface(img, frag, { bleed = 0, maxDpr = 1.75 } = {}) {
     const a = gl.getAttribLocation(prog, 'p');
     gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+    upload(img);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);

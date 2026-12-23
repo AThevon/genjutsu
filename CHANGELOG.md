@@ -2,6 +2,52 @@
 
 All notable changes to this plugin are documented here. Format inspired by [Keep a Changelog](https://keepachangelog.com/).
 
+## v4.5.0 - 2026-12-23
+
+Asked for something exceptional, a model gives everyone the same exceptional thing. On six briefs,
+three runs each, Claude alone proposed 1.5 different ideas out of three; v4.4.6 proposed 1.9. This
+version proposes 2.6, and gives you twelve motions to play with.
+
+### Added
+
+- **`kai`, a fourth skill, checks a page instead of building one.** Give it a URL: it opens the page
+  in your installed Chrome, scrolls it with a real wheel, hovers its controls, tabs through it, then
+  comes back as someone who asked for less motion, as a browser whose script failed, and as a phone.
+  It reports stalls, hovers that flicker, text that never appears, a focus nobody can see, movement
+  kept for people who asked for none. When the code is here it fixes the causes and draws a before
+  and after picture. It never clicks, never types and sends nothing. The first fault it found was on
+  genjutsu's own site.
+- **Twelve seals**: `droplet`, `slit`, `split`, `rub`, `contour`, `pressure`, `fold`, `tear`,
+  `carry`, `pluck`, `pendulum`, `sundial`. Each is one JavaScript file with no dependency, its
+  values, its resting state, its keyboard path where it has a control, and when to leave it. Play
+  them at [genjutsu.athevon.dev/seals](https://genjutsu.athevon.dev/seals). Run in Chrome
+  and in WebKit, the engine of Safari, not yet on a physical phone. Web only: no Android or Apple
+  version has been tested.
+- **`webgl-surface`**: a shader on a real image without a 3D library, with its fallback and its
+  budget. Until now a project without `three` was never offered one.
+
+### Changed
+
+- **`cast` draws its idea instead of picking it.** On medium and full scope it writes eight
+  candidates from the product, strikes the most expected one, keeps the three strongest, and lets
+  the shell draw. The two others stay under the thesis, and `reroll` gives new ones. A request that
+  names its motion skips the draw.
+- **Variants differ by mechanism, not by volume.** "Subtle, balanced, impressive" is gone: the same
+  effect at three strengths counts as one variant.
+- The example theses start from the product. One of them was the cliché itself (parallax and
+  staggered reveals "for a cinematic impact").
+
+### Measured
+
+- Six one-page briefs, three runs per arm, theses only, Claude Opus 5.6. A model grouped and scored
+  all theses blind, three times per brief. Different ideas out of three runs: Claude alone 1.50,
+  v4.4.6 1.94, this version 2.61. Share of runs landing on the brief's most common idea: 59%, 41%,
+  6%. Average score out of 10: 7.28, 7.62, 7.54.
+- The cost of the draw: against v4.4.6 its ideas score a little lower on fit (7.8 against 8.2) and
+  on being memorable (6.9 against 7.2), higher on being buildable (8.0 against 7.6). A first version
+  that drew among five unsorted ideas varied more and scored lower on both, and was dropped.
+- Not measured: the finished pages, other models, human judges. The eval suite was not run again.
+
 ## v4.4.6 - 2026-12-20
 
 ### Changed
