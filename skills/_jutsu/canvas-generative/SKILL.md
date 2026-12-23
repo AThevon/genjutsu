@@ -328,4 +328,5 @@ function update() {
 |---|---|
 | Noise implementations, particle pool, flow field, L-system, attractors | `references/algorithms.md` |
 | Timing and easing for animated transitions | `../motion-principles/SKILL.md` |
-| 3D generative (shaders, GPU particles) | `../threejs-r3f/SKILL.md` |
+| 3D generative (GPU particles) | `../threejs-r3f/SKILL.md` |
+| A shader on a DOM image, no 3D | `../webgl-surface/SKILL.md` |

@@ -35,7 +35,7 @@ Then describe what you want to your agent, or call the `genjutsu` skill by name.
 That one command works for Claude Code, Codex, Cursor, Gemini CLI and the other agents it finds on your machine.
 Use the URL: `npx skills add AThevon/genjutsu` installs the skills without their modules.
 
-In Claude Code you can also install it as a plugin, which adds `/genjutsu:cast`, `/genjutsu:paint` and `/genjutsu:bunshin` (one line since 2.1.275):
+In Claude Code you can also install it as a plugin, which adds `/genjutsu:cast`, `/genjutsu:paint`, `/genjutsu:bunshin` and `/genjutsu:kai` (one line since 2.1.275):
 
 ```
 /plugin install genjutsu --marketplace AThevon/genjutsu
@@ -50,6 +50,8 @@ Older Claude Code, Cursor's plugin, claude.ai, Cowork, project scope and updates
 | [**`cast`**](https://genjutsu.athevon.dev/docs/cast) | one interface that should move | an interaction thesis you approve, then the motion written in the stack you already use |
 | [**`paint`**](https://genjutsu.athevon.dev/docs/paint) | a product's whole look | a visual identity, a design system in your repo, the page, and an audit |
 | [**`bunshin`**](https://genjutsu.athevon.dev/docs/bunshin) | a whole website | a team of agents under one art director: research, one builder per page, reviews and fix rounds, then a report of what was verified |
+
+And one that builds nothing: **`kai`** opens an existing page in a real browser, scrolls it, hovers it, tabs through it, and tells you what its motion does to a visitor. Give it a URL. When the code is here it fixes what it found, and shows before and after.
 
 Not sure which one? Describe the result you want and genjutsu picks.
 It covers Web (React, Vue, Svelte, Astro, plain CSS, Three.js, Canvas), Android (Jetpack Compose) and Apple (SwiftUI); `bunshin` is web only for now, and needs an agent that can run subagents.
@@ -71,6 +73,12 @@ A real private chef's site, seven pages in French and English, made from his pub
 One of nine recorded examples. The other eight, including the three that came out plain or thin and [the one SwiftUI case, six runs of one prompt](https://github.com/AThevon/genjutsu-examples/blob/readme-2026-12-20/etale-ios/receipt.md), are in [genjutsu-examples](https://github.com/AThevon/genjutsu-examples/tree/readme-2026-12-20); the site has its own gallery at [genjutsu.athevon.dev/examples](https://genjutsu.athevon.dev/examples).
 <!-- genjutsu:examples:end -->
 
+## Your idea, not everyone's
+
+Asked for something exceptional, a model gives nearly everyone the same exceptional thing.
+
+For a page or more, `cast` writes several ideas drawn from your product, strikes the one every agent would have given, and lets the shell draw among the best three. That is why two runs on the same brief do not give the same page.
+
 ## The room
 
 Every proposal lands in the room, a page genjutsu opens in your browser: the motion actually played, variants side by side, colours with their contrast measured.
@@ -89,7 +97,7 @@ It sends nothing itself, installs nothing on its own, and its room listens on 12
 <details>
 <summary>What runs on your machine, and what can leave it</summary>
 
-- **On your machine.** The skills ask your agent to read and edit your project and to run local commands: your own build and dev server, `python3` for the audit (`design-audit/scripts/audit.py`) and the design dataset search (`ui-ux-pro-max/scripts/search.py`, which reads CSV files shipped with the plugin), `node` for the room (`room/scripts/room.mjs`) and, in `bunshin`, for the screenshots (`orchestration/scripts/shoot.mjs`, which drives your installed Chrome or Chromium headless against your build folder). None of these scripts installs anything; when a change needs a library (GSAP, Motion, Three.js), your agent adds it with your package manager, as one more edit to review.
+- **On your machine.** The skills ask your agent to read and edit your project and to run local commands: your own build and dev server, `python3` for the audit (`design-audit/scripts/audit.py`) and the design dataset search (`ui-ux-pro-max/scripts/search.py`, which reads CSV files shipped with the plugin), `node` for the room (`room/scripts/room.mjs`) in `bunshin`, for the screenshots (`orchestration/scripts/shoot.mjs`, which drives your installed Chrome or Chromium headless against your build folder) and, in `kai`, for the check (`kai/scripts/kai.mjs`, which opens the address you give in that same browser, headless, and never clicks or types a word). None of these scripts installs anything; when a change needs a library (GSAP, Motion, Three.js), your agent adds it with your package manager, as one more edit to review.
 - **The room** listens on 127.0.0.1 only, on a port the system picks, behind a token in its URL, and opens in your browser. Set `GENJUTSU_ROOM_HOST` to bind another address, for example over SSH.
 - **What leaves your machine.** Nothing is sent by genjutsu itself. The room page loads the Google Fonts a proposal names from fonts.googleapis.com, and shows images from the addresses a sheet gives. `cast`, `paint` and `bunshin` let your agent search the web for current library documentation, and `bunshin` reads the pages and profiles you point it at. `bunshin` offers once to install [Impeccable](https://impeccable.style) with `npx impeccable install`, and only runs it if you say yes.
 - **Feedback.** A finished run prints a link to a prefilled GitHub discussion. It is never opened or posted for you, and it carries nothing from your project.

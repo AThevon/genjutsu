@@ -99,10 +99,10 @@ else
   fi
 fi
 
-# The bundle's router carries the same search three times, once per pipeline,
+# The bundle's router carries the same search four times, once per skill,
 # and a fix applied to one block and not the others is exactly the drift this
 # file exists to catch. The blocks must match line for line once their own
-# `p=cast` / `p=paint` / `p=bunshin` line is normalised to `p=X`.
+# `p=cast` / `p=paint` / `p=bunshin` / `p=kai` line is normalised to `p=X`.
 ROUTER="$ROOT/packaging/genjutsu-router.md"
 extract_router() { # <pipeline>
   awk -v s="<!-- genjutsu:router:$1:start -->" -v e="<!-- genjutsu:router:$1:end -->" '
@@ -113,7 +113,7 @@ extract_router() { # <pipeline>
 }
 router_cast="$(extract_router cast)"
 router_status=0
-for pipeline in cast paint bunshin; do
+for pipeline in cast paint bunshin kai; do
   block="$(extract_router "$pipeline")"
   if [ -z "$block" ]; then
     echo "FAIL [router]: the $pipeline router markers are missing in packaging/genjutsu-router.md"
@@ -132,7 +132,7 @@ for pipeline in cast paint bunshin; do
   fi
 done
 if [ "$router_status" -eq 0 ]; then
-  echo "OK   [router]: the cast, paint and bunshin router blocks match, p= line aside"
+  echo "OK   [router]: the cast, paint, bunshin and kai router blocks match, p= line aside"
 else
   status=1
 fi

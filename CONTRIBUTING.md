@@ -85,6 +85,7 @@ genjutsu/
 │   ├── cast/SKILL.md                       <- orchestrator (Illusionist)
 │   ├── paint/SKILL.md                      <- orchestrator (Master Painter)
 │   ├── bunshin/SKILL.md                    <- orchestrator (Shadow Clones), whole sites with a team of agents
+│   ├── kai/                                <- checks an existing page in a real browser (scripts/kai.mjs, no shared block)
 │   └── _jutsu/                             <- internal sub-skills (never invoked directly)
 │       ├── VERSIONS.md                     <- what every version claim was verified against
 │       ├── motion-principles/              <- foundation, always loaded
@@ -99,6 +100,7 @@ genjutsu/
 │       ├── css-native/                     <- web stack
 │       ├── threejs-r3f/                    <- web stack
 │       ├── canvas-generative/              <- web stack
+│       ├── webgl-surface/                  <- web stack (a shader on a DOM image, no library)
 │       ├── compose-motion/                 <- Android
 │       ├── compose-graphics/               <- Android (M3 Expressive, AGSL, Canvas)
 │       ├── compose-multiplatform/          <- KMP/CMP
@@ -177,9 +179,9 @@ skill travels in the title. Editing a region in one file without the others fail
 does a region marker in a file that is not expected to carry it. They are duplicated rather than
 shared because each orchestrator ships as a self-contained skill and these blocks bootstrap
 sub-skill loading before anything can be read. The bundle's router,
-`packaging/genjutsu-router.md`, carries its search three times, once per pipeline, between
-`<!-- genjutsu:router:<pipeline>:start -->` markers: the three blocks must match line for line
-except their `p=cast` / `p=paint` / `p=bunshin` line.
+`packaging/genjutsu-router.md`, carries its search four times, once per skill, between
+`<!-- genjutsu:router:<pipeline>:start -->` markers: the four blocks must match line for line
+except their `p=cast` / `p=paint` / `p=bunshin` / `p=kai` line.
 
 **Shell in a skill never names a positional parameter.** Claude Code rewrites an invoked skill's
 text before the model reads it: the words typed after the slash command replace `$ARGUMENTS`,

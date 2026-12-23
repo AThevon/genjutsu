@@ -347,11 +347,39 @@ built from scratch is more than a Full cast, and the proposal right after SCAN o
 
 ### 4. THESIS - One sentence before coding
 
-Formulate a sentence that captures the interaction intent. Examples:
+**Medium and full scope: draw the idea, do not pick it.** A model asked to choose among its own
+ideas nearly always keeps the first one, and the first one is what every other run would build. Skip
+the draw when the request already names the motion it wants, and on light scope.
 
-- "This dropdown will use 150ms CSS micro-transitions with slide+fade for a snappy and modern feel"
-- "This hero will combine GSAP parallax on scroll with staggered text reveals for a cinematic impact"
-- "This gallery will use Framer Motion layout animations with shared element transitions for fluid navigation"
+1. Write eight candidates, one line each: what changes, into what, and the fact about this product
+   it comes from. No technique yet. They act on different things (a picture, a word, a number, the
+   page's own structure, a passage between two states, what follows the hand), and at most one is a
+   reveal on scroll.
+2. Strike the most expected one: the idea another agent would have given to this same brief. Say it
+   in the list, struck, so that the user sees what was left aside.
+3. Keep the three strongest of the rest, each acting on a different thing. Strong means both: a
+   visitor would tell someone about it in one sentence, and that sentence would be false on a
+   competitor's page. An idea that hides what the visitor came for, or that the stack cannot do, is
+   out. When three do not stand, write more instead of lowering the bar.
+4. Let the shell draw among the three, once:
+
+   ```bash
+   echo "drawn: $(( $(od -An -N2 -tu2 /dev/urandom) % 3 + 1 ))"
+   ```
+
+5. The drawn candidate is the thesis. Do not draw again because another one looks safer or better to
+   you: that is the choice this step removes. Draw again only on a fact (it cannot carry the
+   content, it breaks an accessibility rule), and say which.
+6. Under the thesis, name the two others in a few words each: the user can take one, or say
+   `reroll` for new ones.
+
+Formulate a sentence that captures the interaction intent: **what changes, into what, and why this
+product**, then the technique. The technique comes last because it is the answer, not the idea. The
+examples show the shape of a thesis. They are not a menu: never reuse one.
+
+- "The filter menu opens from the chip that was pressed, in 150ms of CSS, because an accountant opens it forty times a day and must never wait for it"
+- "The ferry timetable rolls to the next departure as the current one leaves, a 400ms CSS translate, because the only question a traveller has is what comes next"
+- "The photo of a restored chair is uncovered along the grain of its wood as it is scrolled, a WebGL2 mask on the real image, because the workshop sells what was under the varnish"
 - "This Compose hero will use a SharedTransitionLayout with a spring(stiffness=Spring.StiffnessMedium, dampingRatio=0.85) for a fluid card-to-detail transition."
 - "This SwiftUI tab transition will use matchedGeometryEffect with a .smooth spring (response: 0.5, dampingFraction: 0.85) for a tactile, spatial feel."
 - "This macOS dashboard will use 100ms opacity hover states (no scale on hover, desktop subtlety) and a Cmd+1-9 keyboard shortcut to navigate panels."
@@ -611,6 +639,7 @@ query.
 | Pure CSS / Tailwind / no lib | `load_skill css-native` |
 | three / @react-three | `load_skill threejs-r3f` |
 | Canvas / generative | `load_skill canvas-generative` |
+| Web stack, and the thesis needs a shader (see "Web shader trigger" below), with or without a 3D library | `load_skill webgl-surface`, then `load_ref webgl-surface references/surface.md` |
 | Android Compose | `load_skill compose-motion` (always) + `load_skill compose-graphics` (if scope=full or thesis is advanced - see below) |
 | Compose Multiplatform | `load_skill compose-motion` + `load_skill compose-multiplatform` (always); `load_skill swiftui-motion` if iOS target detected and SwiftUI interop demanded; `load_skill compose-graphics` if advanced |
 | SwiftUI iOS or macOS | `load_skill swiftui-motion` (always) + `load_skill swiftui-graphics` (if scope=full or thesis is advanced) |
@@ -626,6 +655,13 @@ The thesis is "advanced" (and triggers loading the graphics sub-skill) if it con
 - `holographic`, `CRT`, `displacement`, `ripple`
 
 Otherwise stick to the base motion sub-skill.
+
+**"Web shader trigger"** for `webgl-surface`: the thesis asks for a per-pixel transformation of
+something the page shows (an image or a video that melts, bends, refocuses or turns into another, a
+shape that merges with another), or names a `shader`, `WebGL`, `displacement` or a `distance field`.
+It needs no library, so a project without `three` is not a reason to give the idea up. A real 3D
+scene still goes to `threejs-r3f`. An effect CSS can do stays in CSS, and light scope never
+triggers it.
 <!-- genjutsu:shared:load:end -->
 
 <!-- genjutsu:shared:thesis-modules:start -->
@@ -680,14 +716,20 @@ The audit check "Loaded modules against code" still runs afterwards, on the code
 
 **Variant presentation format (medium/full):**
 
-> **Variant A - [Name]** (subtle)
-> [One sentence: the feel + the technique]
+> **Variant A - [Name]**
+> [One sentence: what changes, into what + the technique]
 >
-> **Variant B - [Name]** (balanced)
-> [One sentence: the feel + the technique]
+> **Variant B - [Name]**
+> [One sentence: what changes, into what + the technique]
 >
-> **Variant C - [Name]** (impressive)
-> [One sentence: the feel + the technique]
+> **Variant C - [Name]**
+> [One sentence: what changes, into what + the technique]
+
+**Variants differ by mechanism, not by volume.** The same effect at three strengths is one variant.
+Two variants that would share their main technique, or that move the same thing the same way, count
+once: replace one. At least one stays quiet, and it may be the right answer: say so when it is.
+Each still serves the validated thesis. When the thesis fixes the mechanism, vary what it leaves
+open (what triggers it, what it acts on, how it ends), and say that this is what differs.
 
 That's the inline form. If the session mode is **the room**, post the three as one `variants` sheet: one option per variant, the sentence above as its `summary`, the same stage for all. On a page written by hand or a **live preview**, render them side by side, one global trigger so they fire together and stay comparable, with the text above as their captions. Announce the mode in one line; don't reopen the menu.
 

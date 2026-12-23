@@ -137,7 +137,7 @@ run_local() {
   zip="${1:-$ROOT/dist/genjutsu.zip}"
   [ -f "$zip" ] || { echo "verify-npx-install: $zip not found (run ./package-for-claude-ai.sh)" >&2; exit 2; }
   check "the release archive has SKILL.md at its root" "yes" \
-    "$(unzip -Z1 "$zip" | grep -qx 'SKILL.md' && echo yes || echo no)"
+    "$(unzip -Z1 "$zip" | grep -x 'SKILL.md' >/dev/null && echo yes || echo no)"
   cp "$zip" "$WORK/srv/genjutsu-release.zip"
 
   # The "previous version": a minimal valid archive that the release must replace.
