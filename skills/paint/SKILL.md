@@ -882,7 +882,6 @@ query.
 | Pure CSS / Tailwind / no lib | `load_skill css-native` |
 | three / @react-three | `load_skill threejs-r3f` |
 | Canvas / generative | `load_skill canvas-generative` |
-| Web stack, and the request names a seal ("use the droplet seal"), or the thesis, once written, needs a mechanism of the kind seals hold: tear, fold, divide, unroll a number, make room in a text, ring, swing, rub | `load_skill seals`, then the file of that seal, for example `load_ref seals web/droplet.js` |
 | Web stack, and the thesis needs a shader (see "Web shader trigger" below), with or without a 3D library | `load_skill webgl-surface`, then `load_ref webgl-surface references/surface.md` |
 | Android Compose | `load_skill compose-motion` (always) + `load_skill compose-graphics` (if scope=full or thesis is advanced - see below) |
 | Compose Multiplatform | `load_skill compose-motion` + `load_skill compose-multiplatform` (always); `load_skill swiftui-motion` if iOS target detected and SwiftUI interop demanded; `load_skill compose-graphics` if advanced |

@@ -282,7 +282,6 @@ if (!prefersReduced) {
 | Three.js / R3F | `../threejs-r3f/SKILL.md` |
 | Canvas / generative | `../canvas-generative/SKILL.md` |
 | Web shader, no 3D library | `../webgl-surface/SKILL.md` |
-| A tested web mechanism, once the thesis needs it | `../seals/SKILL.md` |
 | Compose Android animations | `../compose-motion/SKILL.md` |
 | Compose Multiplatform | `../compose-multiplatform/SKILL.md` |
 | SwiftUI iOS/macOS animations | `../swiftui-motion/SKILL.md` |

@@ -6,7 +6,7 @@ All notable changes to this plugin are documented here. Format inspired by [Keep
 
 Asked for something exceptional, a model gives everyone the same exceptional thing. On six briefs,
 three runs each, Claude alone proposed 1.5 different ideas out of three; v4.4.6 proposed 1.9. This
-version proposes 2.6, and gives you twelve motions to play with.
+version proposes 2.6. A fourth skill, `kai`, checks a page you already have.
 
 ### Added
 
@@ -17,12 +17,6 @@ version proposes 2.6, and gives you twelve motions to play with.
   kept for people who asked for none. When the code is here it fixes the causes and draws a before
   and after picture. It never clicks, never types and sends nothing. The first fault it found was on
   genjutsu's own site.
-- **Twelve seals**: `droplet`, `slit`, `split`, `rub`, `contour`, `pressure`, `fold`, `tear`,
-  `carry`, `pluck`, `pendulum`, `sundial`. Each is one JavaScript file with no dependency, its
-  values, its resting state, its keyboard path where it has a control, and when to leave it. Play
-  them at [genjutsu.athevon.dev/seals](https://genjutsu.athevon.dev/seals). Run in Chrome
-  and in WebKit, the engine of Safari, not yet on a physical phone. Web only: no Android or Apple
-  version has been tested.
 - **`webgl-surface`**: a shader on a real image without a 3D library, with its fallback and its
   budget. Until now a project without `three` was never offered one.
 

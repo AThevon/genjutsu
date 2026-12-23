@@ -73,13 +73,11 @@ A real private chef's site, seven pages in French and English, made from his pub
 One of nine recorded examples. The other eight, including the three that came out plain or thin and [the one SwiftUI case, six runs of one prompt](https://github.com/AThevon/genjutsu-examples/blob/readme-2026-12-20/etale-ios/receipt.md), are in [genjutsu-examples](https://github.com/AThevon/genjutsu-examples/tree/readme-2026-12-20); the site has its own gallery at [genjutsu.athevon.dev/examples](https://genjutsu.athevon.dev/examples).
 <!-- genjutsu:examples:end -->
 
-## The seals
+## Your idea, not everyone's
 
-Twelve motions to [play with on the site](https://genjutsu.athevon.dev/seals): a picture that condenses from a drop of ink, a ticket that tears tooth by tooth, a text that makes room for the stone you drag through it.
-Tune one, copy its prompt, give it to your agent.
-Each is one file of plain JavaScript, with no library. It brings the way to move; the look stays yours.
+Asked for something exceptional, a model gives nearly everyone the same exceptional thing.
 
-genjutsu does not pick from that list on its own. For a page or more, `cast` writes several ideas drawn from your product, strikes the one every agent would have given, and lets the shell draw among the best three. That is why two runs on the same brief do not give the same page.
+For a page or more, `cast` writes several ideas drawn from your product, strikes the one every agent would have given, and lets the shell draw among the best three. That is why two runs on the same brief do not give the same page.
 
 ## The room
 
