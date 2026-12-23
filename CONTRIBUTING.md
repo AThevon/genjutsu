@@ -99,6 +99,7 @@ genjutsu/
 │       ├── css-native/                     <- web stack
 │       ├── threejs-r3f/                    <- web stack
 │       ├── canvas-generative/              <- web stack
+│       ├── webgl-surface/                  <- web stack (a shader on a DOM image, no library)
 │       ├── compose-motion/                 <- Android
 │       ├── compose-graphics/               <- Android (M3 Expressive, AGSL, Canvas)
 │       ├── compose-multiplatform/          <- KMP/CMP

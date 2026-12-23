@@ -754,6 +754,7 @@ query.
 | Pure CSS / Tailwind / no lib | `load_skill css-native` |
 | three / @react-three | `load_skill threejs-r3f` |
 | Canvas / generative | `load_skill canvas-generative` |
+| Web stack, and the thesis needs a shader (see "Web shader trigger" below), with or without a 3D library | `load_skill webgl-surface`, then `load_ref webgl-surface references/surface.md` |
 | Android Compose | `load_skill compose-motion` (always) + `load_skill compose-graphics` (if scope=full or thesis is advanced - see below) |
 | Compose Multiplatform | `load_skill compose-motion` + `load_skill compose-multiplatform` (always); `load_skill swiftui-motion` if iOS target detected and SwiftUI interop demanded; `load_skill compose-graphics` if advanced |
 | SwiftUI iOS or macOS | `load_skill swiftui-motion` (always) + `load_skill swiftui-graphics` (if scope=full or thesis is advanced) |
@@ -769,6 +770,13 @@ The thesis is "advanced" (and triggers loading the graphics sub-skill) if it con
 - `holographic`, `CRT`, `displacement`, `ripple`
 
 Otherwise stick to the base motion sub-skill.
+
+**"Web shader trigger"** for `webgl-surface`: the thesis asks for a per-pixel transformation of
+something the page shows (an image or a video that melts, bends, refocuses or turns into another, a
+shape that merges with another), or names a `shader`, `WebGL`, `displacement` or a `distance field`.
+It needs no library, so a project without `three` is not a reason to give the idea up. A real 3D
+scene still goes to `threejs-r3f`. An effect CSS can do stays in CSS, and light scope never
+triggers it.
 <!-- genjutsu:shared:load:end -->
 
 bunshin builds a whole site, so its scope is always full: `tells` (already loaded after the
