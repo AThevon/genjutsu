@@ -8,6 +8,8 @@ For Claude Code, Codex, Cursor, Gemini CLI and every agent that runs skills.</p>
 
 <p align="center"><a href="https://genjutsu.athevon.dev"><strong>Website</strong></a> · <a href="#an-example"><strong>Example</strong></a> · <a href="https://genjutsu.athevon.dev/docs"><strong>Documentation</strong></a> · <a href="https://genjutsu.athevon.dev/docs/install"><strong>Install</strong></a> · <a href="https://github.com/AThevon/genjutsu/discussions"><strong>Discussions</strong></a></p>
 
+<p align="center"><sub>Made by <a href="https://athevon.dev/en">Adrien Thevon</a>, also available for freelance projects, mobile and web: <a href="https://athevon.dev/en/contact">start a project</a>.</sub></p>
+
 <p align="center">
   <a href="https://github.com/AThevon/genjutsu/releases/latest"><img src="https://img.shields.io/github/v/release/AThevon/genjutsu?style=flat-square&color=b11523&label=release" alt="Latest release" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-b11523?style=flat-square" alt="MIT license" /></a>
@@ -122,6 +124,6 @@ genjutsu vendors the design dataset of [ui-ux-pro-max-skill](https://github.com/
 [MIT](LICENSE), free. If it saved you a few rounds of generic output, you can [sponsor it](https://github.com/sponsors/AThevon).
 
 <p align="center">
-  Built by <a href="https://athevon.dev"><strong>Adrien Thevon</strong></a>, software engineer in Toulouse. Also mine: <a href="https://github.com/AThevon/TokenEater">TokenEater</a>, a native macOS monitor for Claude usage limits, and <a href="https://wibble.pet">wibble</a>, a small 3D creature that lives on your Mac desktop.<br />
+  Built by <a href="https://athevon.dev/en"><strong>Adrien Thevon</strong></a>, product engineer. Also mine: <a href="https://github.com/AThevon/TokenEater">TokenEater</a>, a native macOS monitor for Claude usage limits, and <a href="https://wibble.pet">wibble</a>, a small 3D creature that lives on your Mac desktop.<br />
   <sub>Formerly <code>creative-excellence</code> (v2.x): the migration steps are in <a href="./CHANGELOG.md#v300---2026-04-26">CHANGELOG.md, v3.0.0</a>. Not related to Higgsfield Genjutsu, the video tool.</sub>
 </p>
