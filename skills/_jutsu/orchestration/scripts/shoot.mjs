@@ -10,7 +10,7 @@
 //
 // Usage:
 //   node shoot.mjs --root <static build dir> --shots <shots.json> [--origin http://site.test]
-//                  [--chrome <path to the browser binary>]
+//                  [--chrome <path to the browser binary>] [--software-webgl]
 //   node shoot.mjs --self-test
 //
 // shots.json is an array. Each shot:
@@ -32,8 +32,19 @@
 //   before    a JavaScript expression evaluated in the page before the capture
 //   wait      milliseconds to wait before the capture (default 1200)
 //   measure   a JavaScript expression whose value is returned with the result
+//   sweep     N (2 to 60): N captures of the viewport at equal steps from the top of the page to
+//             the bottom, scrolled to gradually so scroll-driven scenes run, written as
+//             <out without .png>-01.png, -02.png, ... plus <out without .png>-sheet.png, a contact
+//             sheet of them all. `stops` in the result gives each position, and `flat: true` on a
+//             stop that is almost one plain colour: an empty screen to look at. The captures are
+//             taken after `before`; `full`, `scrollTo` and `scrollY` do not apply
 //
-// Prints a JSON array, one entry per shot: the files written, scrollWidth and clientWidth
+// Two calls at most run at once on a machine; the others wait their turn, so give a call time.
+// --software-webgl draws WebGL on the processor when there is
+// no card: for a light page only, a full-screen shader takes every core.
+//
+// Prints a JSON array, one entry per shot: what drew WebGL (gpu, software or none: with none, a
+// shader was captured as its fallback), the files written, scrollWidth and clientWidth
 // (overflow is true when the page scrolls sideways), the page height, the console errors, the
 // uncaught exceptions, every request the build could not answer, and `error` when that shot
 // failed. A failed shot never stops the others; the exit code is 1 when any shot failed.
@@ -103,7 +114,80 @@ function write(file, data) {
   writeFileSync(file, data)
 }
 
-export async function shoot({ root, shots, origin = 'http://site.test', chrome }) {
+// At most two captures run at once on a machine, whoever started them: clones shoot in parallel,
+// and a few animated pages rendered together take the whole computer. A lock is a folder holding
+// the pid that took it, so one left by a killed process is taken over.
+async function takeTurn() {
+  const alive = pid => { try { process.kill(pid, 0); return true } catch (e) { return e.code === 'EPERM' } }
+  const since = Date.now()
+  for (;;) {
+    for (const n of [1, 2]) {
+      const lock = join(tmpdir(), `genjutsu-shoot-${n}.lock`)
+      try {
+        mkdirSync(lock)
+        writeFileSync(join(lock, 'pid'), String(process.pid))
+        const release = () => { try { if (readFileSync(join(lock, 'pid'), 'utf8') === String(process.pid)) rmSync(lock, { recursive: true, force: true }) } catch {} }
+        process.once('exit', release)
+        return release
+      } catch (e) {
+        if (e.code !== 'EEXIST') return () => {} // no writable temp folder: capture without a turn
+        let pid = 0
+        try { pid = Number(readFileSync(join(lock, 'pid'), 'utf8')) } catch {}
+        let age = 0
+        try { age = Date.now() - statSync(lock).mtimeMs } catch {}
+        if (pid ? !alive(pid) : age > 5000) try { rmSync(lock, { recursive: true, force: true }) } catch {}
+      }
+    }
+    if (Date.now() - since > 480000) throw new Error('two other captures have held the machine for 8 minutes')
+    await sleep(300 + Math.random() * 300)
+  }
+}
+
+// The captures of a sweep on one image, in reading order, each with its number, and which of
+// them are almost one plain colour.
+async function contactSheet(send, pngs, w, h) {
+  const cols = w < 600 ? 10 : 5
+  const cell = Math.floor(1800 / cols)
+  const cellH = Math.round(cell * h / w)
+  const rows = Math.ceil(pngs.length / cols)
+  const width = cols * (cell + 6) + 6
+  const height = rows * (cellH + 24) + 6
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
+  try {
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
+    const S = (m, p) => send(m, p, sessionId)
+    await S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+    const ev = async expression => {
+      const r = await S('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
+      if (r.exceptionDetails) throw new Error(`contact sheet: ${r.exceptionDetails.text}`)
+      return r.result.value
+    }
+    await ev(`document.body.style.cssText = 'margin:0;background:#707070'; window.flat = []; 0`)
+    for (let i = 0; i < pngs.length; i++) {
+      const x = 6 + (i % cols) * (cell + 6)
+      const y = 6 + Math.floor(i / cols) * (cellH + 24)
+      await ev(`(async () => {
+        const img = new Image(); img.src = 'data:image/png;base64,${pngs[i]}'; await img.decode();
+        img.style.cssText = 'position:absolute;left:${x}px;top:${y + 18}px;width:${cell}px;height:${cellH}px';
+        const n = document.createElement('b'); n.textContent = '${i + 1}';
+        n.style.cssText = 'position:absolute;left:${x}px;top:${y}px;font:14px/18px sans-serif;color:#fff';
+        document.body.append(n, img);
+        const c = document.createElement('canvas'); c.width = 96; c.height = 96;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0, 96, 96);
+        const d = g.getImageData(0, 0, 96, 96).data, l = [];
+        for (let k = 0; k < d.length; k += 4) l.push(.2126 * d[k] + .7152 * d[k + 1] + .0722 * d[k + 2]);
+        const m = l.reduce((a, b) => a + b) / l.length;
+        window.flat.push(l.filter(v => Math.abs(v - m) > 10).length / l.length < .005);
+      })()`)
+    }
+    const { data } = await S('Page.captureScreenshot', { format: 'png' })
+    return { data, flat: await ev('window.flat') }
+  } finally {
+    await send('Target.closeTarget', { targetId }).catch(() => {})
+  }
+}
+
+export async function shoot({ root, shots, origin = 'http://site.test', chrome, software = false }) {
   if (typeof WebSocket === 'undefined') throw new Error('shoot.mjs needs Node 22 or later (built-in WebSocket)')
   if (!Array.isArray(shots)) throw new Error('the shots file must hold a JSON array')
   const bin = findChrome(chrome)
@@ -111,11 +195,18 @@ export async function shoot({ root, shots, origin = 'http://site.test', chrome }
   const base = resolve(root)
   if (!existsSync(base)) throw new Error(`no build folder at ${base}`)
 
+  const release = await takeTurn()
   const profile = mkdtempSync(join(tmpdir(), 'bunshin-shoot-'))
   const flags = [
     '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
-    '--no-default-browser-check', '--hide-scrollbars', '--disable-gpu', '--disable-extensions',
+    '--no-default-browser-check', '--hide-scrollbars', '--disable-extensions', '--mute-audio',
   ]
+  // A page built on a shader must be captured with WebGL, or its fallback is what gets reviewed.
+  // It comes from the graphics card, which a headless Chrome on Linux only reaches through Vulkan.
+  // Without a card the result says `webgl: "none"`. Software rendering is asked for, never
+  // silent: a full-screen shader takes seconds a frame and every core of the machine.
+  if (software) flags.push('--disable-gpu', '--enable-unsafe-swiftshader')
+  else if (process.platform === 'linux') flags.push('--enable-gpu', '--use-angle=vulkan', '--ignore-gpu-blocklist')
   // In a container, /dev/shm is small, and Chrome refuses to run as root with its sandbox.
   if (process.platform === 'linux') flags.push('--disable-dev-shm-usage')
   // A CI runner (Ubuntu 24.04 restricts the user namespaces the sandbox needs) serves only the
@@ -170,9 +261,23 @@ export async function shoot({ root, shots, origin = 'http://site.test', chrome }
       ws.send(JSON.stringify({ id: i, method, params, sessionId }))
     })
 
+    // What draws WebGL here, once for the whole run.
+    let webgl = 'none'
+    {
+      const { targetId } = await send('Target.createTarget', { url: 'about:blank' })
+      const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true })
+      const { result } = await send('Runtime.evaluate', { returnByValue: true, expression: `(() => {
+        const g = document.createElement('canvas').getContext('webgl'); if (!g) return 'none';
+        const x = g.getExtension('WEBGL_debug_renderer_info');
+        return /swiftshader|llvmpipe|software|basic render/i.test(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER)) ? 'software' : 'gpu';
+      })()` }, sessionId)
+      await send('Target.closeTarget', { targetId })
+      webgl = result.value || 'none'
+    }
+
     const results = []
     for (const s of shots) {
-      const entry = { path: s && s.path, viewport: s ? `${s.w}x${s.h}` : '', files: [], consoleErrors: [], exceptions: [], missing: [] }
+      const entry = { path: s && s.path, viewport: s ? `${s.w}x${s.h}` : '', webgl, files: [], consoleErrors: [], exceptions: [], missing: [] }
       let targetId = null
       let onEvent = null
       try {
@@ -189,10 +294,17 @@ export async function shoot({ root, shots, origin = 'http://site.test', chrome }
             const url = new URL(request.url)
             const f = resolveFile(base, url.pathname)
             if (f) {
+              const data = readFileSync(f)
+              const headers = [{ name: 'Content-Type', value: TYPES[extname(f).toLowerCase()] || 'application/octet-stream' }, { name: 'Accept-Ranges', value: 'bytes' }]
+              // Video is asked for in ranges, and a page that scrubs one needs them answered.
+              const range = /^bytes=(\d+)-(\d*)$/.exec(request.headers.Range || request.headers.range || '')
+              const from = range ? Number(range[1]) : 0
+              const to = range && range[2] ? Math.min(Number(range[2]), data.length - 1) : data.length - 1
+              const partial = Boolean(range) && from <= to
+              if (partial) headers.push({ name: 'Content-Range', value: `bytes ${from}-${to}/${data.length}` })
               await S('Fetch.fulfillRequest', {
-                requestId, responseCode: 200,
-                responseHeaders: [{ name: 'Content-Type', value: TYPES[extname(f).toLowerCase()] || 'application/octet-stream' }],
-                body: readFileSync(f).toString('base64'),
+                requestId, responseCode: partial ? 206 : 200, responseHeaders: headers,
+                body: (partial ? data.subarray(from, to + 1) : data).toString('base64'),
               }).catch(() => {})
             } else {
               entry.missing.push(url.pathname)
@@ -222,10 +334,10 @@ export async function shoot({ root, shots, origin = 'http://site.test', chrome }
         await S('Page.navigate', { url: origin + s.path })
         await Promise.race([loaded, sleep(15000)])
 
-        const ev = async expr => {
+        const ev = async (expr, limit = 30000) => {
           const r = await Promise.race([
             S('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }),
-            sleep(30000).then(() => { throw new Error('the page expression did not settle within 30 s') }),
+            sleep(limit).then(() => { throw new Error(`the page expression did not settle within ${limit / 1000} s`) }),
           ])
           if (r.exceptionDetails) throw new Error(`in the page: ${JSON.stringify(r.exceptionDetails.exception || r.exceptionDetails.text)}`)
           return r.result.value
@@ -250,7 +362,33 @@ export async function shoot({ root, shots, origin = 'http://site.test', chrome }
         const info = await ev(`({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, h: document.documentElement.scrollHeight })`)
         Object.assign(entry, { scrollWidth: info.sw, clientWidth: info.cw, overflow: info.sw > info.cw, height: info.h })
 
-        if (s.out) {
+        if (s.sweep !== undefined) {
+          const count = Number(s.sweep)
+          if (!Number.isInteger(count) || count < 2 || count > 60) throw new Error('sweep must be a whole number from 2 to 60')
+          if (!s.out) throw new Error('a sweep needs out')
+          const stem = s.out.replace(/\.png$/i, '')
+          const shotsTaken = []
+          entry.stops = []
+          for (let i = 0; i < count; i++) {
+            // Eight small moves, as a wheel would: a single jump skips the scenes in between.
+            const y = await ev(`(async () => {
+              const from = window.scrollY, to = (document.documentElement.scrollHeight - window.innerHeight) * ${i / (count - 1)};
+              for (let k = 1; k <= 8; k++) { window.scrollTo({ top: from + (to - from) * k / 8, behavior: 'instant' }); await new Promise(r => setTimeout(r, 40)); }
+              return Math.round(window.scrollY);
+            })()`, 90000)
+            await sleep(s.wait ?? 1200)
+            const { data } = await S('Page.captureScreenshot', { format: 'png' })
+            const file = `${stem}-${String(i + 1).padStart(2, '0')}.png`
+            write(file, Buffer.from(data, 'base64'))
+            entry.files.push(file)
+            entry.stops.push({ n: i + 1, y })
+            shotsTaken.push(data)
+          }
+          const sheet = await contactSheet(send, shotsTaken, s.w, s.h)
+          write(`${stem}-sheet.png`, Buffer.from(sheet.data, 'base64'))
+          entry.files.push(`${stem}-sheet.png`)
+          sheet.flat.forEach((flat, i) => { if (flat) entry.stops[i].flat = true })
+        } else if (s.out) {
           const scale = s.full && s.width ? s.width / s.w : 1
           if (s.full && s.segment) {
             const stem = s.out.replace(/\.png$/i, '')
@@ -289,6 +427,7 @@ export async function shoot({ root, shots, origin = 'http://site.test', chrome }
     killBrowser()
     await Promise.race([exited, sleep(5000)])
     try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }) } catch {}
+    release()
   }
 }
 
@@ -304,6 +443,7 @@ async function selfTest() {
     writeFileSync(join(dir, 'index.html'), '<!doctype html><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/s.css"><h1>fixture</h1><div style="height:2400px"></div><script>console.error("fixture error")</script>')
     writeFileSync(join(dir, 's.css'), 'body{margin:0;background:#fff}')
     writeFileSync(join(dir, 'wide.html'), '<!doctype html><meta name="viewport" content="width=device-width"><div style="width:900px;height:10px"></div><img src="/missing.png"><img src="/100%.png"><script>setTimeout(() => { throw new Error("fixture exception") }, 0)</script>')
+    writeFileSync(join(dir, 'scenes.html'), '<!doctype html><meta name="viewport" content="width=device-width"><style>body{margin:0}section{height:100vh;font:200px sans-serif}</style><section>A</section><section></section><section>C</section>')
     writeFileSync(join(dir, 'motion.html'), '<!doctype html><p id="m">x</p>')
     const r = await shoot({
       root: dir,
@@ -315,6 +455,8 @@ async function selfTest() {
         { path: '/', w: 390, h: 664, scrollTo: '#nope' },
         { path: '/motion', w: 390, h: 664, reduced: true, before: "document.getElementById('m').textContent = matchMedia('(prefers-reduced-motion: reduce)').matches", measure: "document.getElementById('m').textContent" },
         { path: 'no-slash', w: 390, h: 664 },
+        { path: '/scenes', w: 1440, h: 900, sweep: 3, wait: 100, out: join(out, 'scenes.png'), measure: "Boolean(document.createElement('canvas').getContext('webgl2'))" },
+        { path: '/scenes', w: 390, h: 664, measure: "fetch('/s.css', { headers: { Range: 'bytes=0-3' } }).then(async r => r.status + ' ' + (await r.text()).length + ' ' + r.headers.get('content-range'))" },
       ],
     })
     const problems = []
@@ -333,12 +475,18 @@ async function selfTest() {
     if (!r[4].error || !r[4].error.includes('scrollTo')) problems.push('a shot with a missing scrollTo target did not fail on its own')
     if (r[5].measure !== 'true') problems.push('reduced motion was not emulated')
     if (!r[6].error || !r[6].error.includes('must start with')) problems.push('a path without a leading slash was not refused')
+    const stops = r[7].stops || []
+    if (r[7].files.length !== 4 || !r[7].files.every(png)) problems.push(`a sweep of 3 stops gave ${r[7].files.length} files, expected 3 captures and a sheet`)
+    if (stops.map(s => s.y).join() !== '0,900,1800') problems.push(`the sweep stopped at ${stops.map(s => s.y).join()}, expected 0,900,1800`)
+    if (stops.map(s => Boolean(s.flat)).join() !== 'false,true,false') problems.push('the one empty screen of a sweep was not the one reported flat')
+    if (r[7].measure !== (r[7].webgl !== 'none')) problems.push(`the result says webgl "${r[7].webgl}" and the page says ${r[7].measure}`)
+    if (r[8].measure !== `206 4 bytes 0-3/${statSync(join(dir, 's.css')).size}`) problems.push(`a range request was not answered with its range (${r[8].measure})`)
     if (r[5].error) problems.push(`a shot after a failed one did not run: ${r[5].error}`)
     // Browsers ask for /favicon.ico on their own; the fixture has none, and that is expected.
     const missing = r[0].missing.filter(m => m !== '/favicon.ico')
     if (missing.length) problems.push(`a file of the build was reported missing: ${missing.join(', ')}`)
     for (const p of problems) console.log(`FAIL [shoot self-test]: ${p}`)
-    if (!problems.length) console.log('OK   [shoot self-test]: routes from disk, segments, scaling, reduced motion, overflow, console errors, exceptions and missing files reported; a failed shot fails alone; nothing outside the root is served')
+    if (!problems.length) console.log('OK   [shoot self-test]: routes from disk, segments, scaling, reduced motion, overflow, console errors, exceptions and missing files reported; a sweep with its sheet and its empty screens; ranges; a failed shot fails alone; nothing outside the root is served')
     return problems.length ? 1 : 0
   } finally {
     rmSync(parent, { recursive: true, force: true })
@@ -356,11 +504,11 @@ if (process.argv[1] && sameFile(process.argv[1], fileURLToPath(import.meta.url))
     const root = option(argv, '--root')
     const shotsFile = option(argv, '--shots')
     if (!root || !shotsFile) {
-      console.error('usage: node shoot.mjs --root <static build dir> --shots <shots.json> [--origin http://site.test] [--chrome <path>]')
+      console.error('usage: node shoot.mjs --root <static build dir> --shots <shots.json> [--origin http://site.test] [--chrome <path>] [--software-webgl]')
       process.exit(2)
     }
     const shots = JSON.parse(readFileSync(shotsFile, 'utf8'))
-    const results = await shoot({ root, shots, origin: option(argv, '--origin'), chrome: option(argv, '--chrome') })
+    const results = await shoot({ root, shots, origin: option(argv, '--origin'), chrome: option(argv, '--chrome'), software: argv.includes('--software-webgl') })
     console.log(JSON.stringify(results, null, 1))
     process.exit(results.some(r => r.error) ? 1 : 0)
   } catch (e) {

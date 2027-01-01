@@ -658,8 +658,8 @@ the brief) is already met: the summoning gate was that probe, or the request ans
 
 ### 2. HARVEST - the real material
 
-`load_ref orchestration references/material.md`, then follow it: the client's own images at
-full resolution, their texts, contact sheets you actually read, the palette sampled from the key
+`load_ref orchestration references/material.md`, then follow it: the client's own images and
+videos at full resolution, their texts, contact sheets you actually read, the palette sampled from the key
 images, the facts with their sources, and the list of what is missing. Harvest only what the
 client owns. Everything lands in `.bunshin/harvest/`.
 
@@ -672,6 +672,11 @@ section of what must never be invented (prices, reviews, clients, figures), the 
 the principles.
 
 ### 4. DIRECTION - the second gate
+
+**For a site that sells by being looked at, `load_skill showpiece` first** (a shell call of its
+own; not for a web app or documentation). Every card then carries its `The idea:` line, put
+through the module's five tests, and the contract's THESIS opens with the chosen one. A card with
+a look and no idea is not a direction.
 
 Run the direction round of `references/impeccable.md`: seven worlds ordered before the draw, the
 draw, the challengers and their raises, the hand as a `directions` sheet in the room, and the
@@ -806,7 +811,10 @@ Then build, yourself:
   so each clone's routes build and capture from its first run.
 - **The signature surface**: the home page and the one signature interaction, the surface that
   decides everything. Capture it (`references/evidence.md`), fix what the capture shows, capture
-  again. Two passes, then move on.
+  again. With `showpiece` loaded, build the home as its scenes and run its looking rounds here,
+  yourself, one at least and three at most: a clone cannot hold the idea for you, and reviewers
+  given an ordinary page return an ordinary page with fewer faults. Otherwise two passes. Then
+  move on.
 
 **On plain HTML and CSS** (no build step): pass `build.cmd: 'true'`, `build.static: '.'` and
 `build.link: []`. Each page's HTML file is its view and holds its copy, so the content-model rule
@@ -853,7 +861,8 @@ own the shared files at this point), and note the open questions for the client.
   two shots its finish reviewer requires, unsegmented, straight to their files:
   `{ "path": "/", "w": 1440, "h": 900, "full": true, "out": "<root>/.impeccable/review/desktop.png" }`
   and the same at 390x664 to `mobile.png`, with the same `reveal`, at every PROVE: its verdict
-  pass reads those exact paths again. Read the first screens yourself.
+  pass reads those exact paths again. With `showpiece` loaded, add the home page's two sweeps
+  (`references/evidence.md`). Read the first screens and the contact sheets yourself.
 - The functional tests of the paths that sell (menu, sticky bar, selection into the form, form
   steps, endpoint failure and success), each reported with its measured value.
 

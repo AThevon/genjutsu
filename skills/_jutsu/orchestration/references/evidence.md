@@ -47,13 +47,20 @@ Per page and per language, write these shots, then read them:
 | 390x664, `full: true, segment: 1700` | The whole mobile page, in segments a reviewer can actually open. |
 | 1280x720, first screen | A laptop. Calls to action above the fold are judged here, not at 1440. |
 | 1440x900, `full: true, segment: 1700, width: 1000` | The whole desktop page, scaled to 1000 px wide segments. |
+| With `showpiece`: the home page at 1440x900, `sweep: 25`, and at 402x714, `sweep: 20`, both with `prep: false` | The whole scroll as a visitor meets it, each with a contact sheet: empty screens, repeated layouts, text over an object. |
 | 390x664, `reduced: true` | The reduced-motion path of the signature moment. |
 | With Impeccable: the home page at 1440x900 and 390x664, `full: true`, no `segment`, `out` straight to `.impeccable/review/desktop.png` and `mobile.png` | The two captures its finish reviewer requires, at the paths it reads, shot again at every PROVE. |
 
 For full-page shots, pass `reveal` with the selector of the elements whose entrance animations
 start hidden, so a long page is not captured as a column of empty frames. For the signature
-moment (a scroll-driven effect), add shots at two or three `scrollY` positions instead: a full
-page capture shows it at one arbitrary point.
+moment (a scroll-driven effect), use `sweep`, or shots at two or three `scrollY` positions: a
+full page capture shows it at one arbitrary point.
+
+**Read `webgl` in the result.** `gpu` is the page as visitors see it. `none` means a shader was
+captured as its fallback: tell the reviewers, or they judge a page nobody will get.
+`--software-webgl` draws it on the processor instead, for a light page only: three animated
+pages drawn that way at once took every core of a 24-core machine (2027-01-01). The script lets two
+captures run at a time and makes the others wait, so a call can take longer than its own shots.
 
 Name the files `<page>-<lang>-<w>x<h>.png` for a first screen, `<page>-<lang>-<w>x<h>-full-NN.png`
 for the segments of a full page (give `out` as `...-full.png`), and `<page>-<lang>-<w>x<h>-reduced.png`

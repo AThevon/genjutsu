@@ -629,6 +629,20 @@ This gives them an informed choice. If they choose assumptions, name each assump
 
 ### Phase 2 - THESIS (define direction, get validation)
 
+**A web page that sells by being looked at loads `showpiece` first**, before either thesis is
+written: a landing page, a brand, a portfolio, a shop, an event, a launch, from scratch or in
+redesign mode, on full scope. Never an app screen, a dashboard, a form or documentation. In a
+shell call of its own:
+
+```bash
+# (skill-base block re-emitted above this line)
+load_skill showpiece
+```
+
+It changes four things below: the material is looked at before the theses, and asked for when
+missing; the visual thesis carries a `The idea:` line; Phase 3 skips the dataset lookup; Phase 4
+ends with its looking rounds. Everything else stands.
+
 From the brainstorm, produce two theses:
 
 **First, clear the ground**, with no extra question (light scope and preserve mode skip this; in partial mode it covers only the areas the user named). Name in one line each the page or screen this category publishes by routine, and its predictable opposite: the routine with everything taken out is one too. Then list five concrete worlds the design could draw from, taken from the product's one mechanism and its user's real scene (objects, places, documents, graphic traditions, never another brand's look), in the order they come, before choosing. The first two are the ones any run would reach: set them aside with the routine and its opposite, and write both theses from one of the other three. A world, a reference or an idea the user brought or confirmed in the brainstorm is never a candidate: it is kept as given, the list covers only what they left open, and at the gate they can call back by name anything set aside. Print the outcome under the theses, after the `Allowed patterns:` line, and with them in the final report, as one line: `Set aside: <routine>; <opposite>; <world 1>; <world 2>. Kept: <world>.`
@@ -673,13 +687,17 @@ clock. Write `Allowed patterns: none` when there are none. The audit reads this 
 counts as allowed only when it is listed here, so a mood word never lets one through, and the
 user sees the list before saying yes.
 
+**With `showpiece` loaded**, add its `The idea:` line under the visual thesis, and put it through
+that module's five tests before presenting. `The one motion:` is then the idea at work, never a
+second one.
+
 **This is the first visual gate.** Offer the preview menu (see "Showing Your Work" above), then present both theses in the chosen mode. The visual thesis in particular is worth far more shown than described - an accent colour is a guess until it sits next to the neutrals.
 
 **Wait for explicit user validation of BOTH theses before moving on.** If the user pushes back, don't start over - ask what feels wrong and adjust.
 
 #### The three dials (after validation)
 
-Once both theses are validated, read three values off them. Phase 3 passes them to `search.py`
+Skip this with `showpiece` loaded: nothing will read them. Otherwise, once both theses are validated, read three values off them. Phase 3 passes them to `search.py`
 as 1-10 dials:
 
 | Dial | Read it from | 1 | 10 |
@@ -711,7 +729,12 @@ load_skill tells
 load_ref tells references/web.md
 ```
 
-Load the `ui-ux-pro-max` sub-skill and **run it**. **Phase 2 ended in a user gate, so this is a
+**With `showpiece` loaded, skip the dataset lookup** and go to "Stack-aware token generation": the
+palette is read off the real material, the faces are chosen for the idea and held to the
+display-face test below, and a lookup that never saw either can only pull them back to their
+category. `tells` still applies, and so does "A face this session cannot render is still the face".
+
+Otherwise, load the `ui-ux-pro-max` sub-skill and **run it**. **Phase 2 ended in a user gate, so this is a
 new shell call and `$SKILL_BASE` no longer exists.** Re-emit the resolution block from "Sub-skills
 Path Detection" above in this same call, then:
 
@@ -824,7 +847,7 @@ Create a `MASTER.md` at project root with the full design system. This file is t
 
 Present the design system in the session's preview mode - announce the mode in one line, don't reopen the menu - and get validation before implementing anything. If Phase 3 chose the display face, show its one-line reason with it: validating the design system validates that amendment to the visual thesis. A palette and a type scale listed as hex codes and pixel values in a transcript are precise and completely unreviewable; every token in MASTER.md is about to be applied everywhere, so this is the cheapest place to catch a wrong one.
 
-Show the dials beside it: each value sent to `search.py` with the thesis clause it came from,
+When Phase 2 set dials, show them beside it: each value sent to `search.py` with the thesis clause it came from,
 and each dial left out with the reason.
 
 ---
@@ -963,7 +986,12 @@ Implementation rules:
 - Apply the 5-state rule for interactive elements: **default, hover, focus, active, disabled**.
 - Every block wider than a line of text (a table, a figure, a row of columns, a long unbroken string) gets its narrowest-frame form in the same edit that writes it, on native at the compact width and the largest text size: what it becomes there is a decision, never what is left over, and each value stays beside what names it (its header, its unit).
 - A stretch whose content arrives by scroll, script or input holds its resting content without them. A stretch or an area left empty is a decision the thesis states, or it is closed. A section or screen adds something no earlier one showed; one that only restates is merged into the one it repeats. These rules govern what this run writes: a section that was already in the project is never merged or closed by them.
-- Ask the user for validation after each major page/section before moving to the next.
+- Ask the user for validation after each major page/section before moving to the next. With `showpiece` loaded, the page is judged whole: build it to the end, run the looking rounds, and show it then.
+
+**With `showpiece` loaded, its looking rounds close this phase**: the whole scroll captured on a
+wide screen and on a phone, a list of located faults, the fixes, and the captures again, one round
+at least and three at most. Phase 5 starts after the last one. The final report says how many
+rounds ran, what each one changed and what is left.
 
 ---
 
@@ -1172,4 +1200,5 @@ like the handed-over group of the audit.
 | "The brief says what the product does, so the first screen can show it working" | A model that never saw the product draws its category: an invoice table with status chips, a toggle per client, a currency selector, captioned "example". Show what the product hands over, as page content; its interface only from a real screenshot, recording or component. |
 | "The modules say otherwise, but the thesis is written, the audit will list it" | The audit comes after the code. Read the thesis against the modules right after LOAD: ask, or with nobody there revise it, unless the request approved it. |
 | "I can't render the approved font here, the system face is safer" | The sandbox is not the site. Load the approved face behind a matched fallback and say it was not rendered here. |
+| "The page is built, on to the audit" | The audit reads code. With `showpiece` loaded, nobody has looked at the page yet: run the rounds. |
 | "This is a whole site, I'll switch to bunshin, it is clearly better" | Propose it once, with its cost, and switch only on a yes. It spends millions of tokens. |

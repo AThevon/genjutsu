@@ -95,6 +95,7 @@ genjutsu/
 │       ├── tells/                          <- shared (the slop, named; web)
 │       ├── ui-ux-pro-max/                  <- shared (design intel, vendored)
 │       ├── orchestration/                  <- bunshin (clone doctrine, workflows/, scripts/shoot.mjs and brief.mjs)
+│       ├── showpiece/                      <- paint and bunshin (one idea, scenes, looking rounds; web)
 │       ├── gsap/                           <- web stack
 │       ├── framer-motion/                  <- web stack
 │       ├── css-native/                     <- web stack
@@ -212,7 +213,8 @@ that the host still accepts it: the host contract they mirror is dated in
 test: `--self-test` serves a fixture build to a real headless Chrome and fails unless routes
 resolve from disk, a long page is cut into the right number of segments, desktop captures are
 scaled, reduced motion is emulated, overflow, console errors, uncaught exceptions and missing
-files are all reported, a failing shot fails alone, and nothing outside the build root is served.
+files are all reported, a sweep gives its captures, its contact sheet and its empty screens, a
+failing shot fails alone, and nothing outside the build root is served.
 CI runs it on Node 22 with the runner's Chrome.
 
 **A new platform family** is not a pull request, it is a conversation. Read
